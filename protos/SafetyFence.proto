@@ -1,0 +1,79 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Machine guarding fence (ISO 14120 / ISO 13857): yellow posts, black welded
+# mesh panels with a 100 mm floor gap, height 2.2 m. Runs from x = 0 to x =
+# length. gate = TRUE turns the last panel into a hinged access door with a
+# handle and a safety interlock switch (red/yellow).
+# template language: javascript
+
+PROTO SafetyFence [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "safety fence"
+  field SFFloat    length      4.0
+  field SFFloat    height      2.2
+  field SFFloat    maxPanel    1.5
+  field SFBool     gate        FALSE
+  field SFColor    postColor   0.98 0.72 0.0
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const L = fields.length.value, H = fields.height.value;
+    const n = Math.max(1, Math.ceil(L / fields.maxPanel.value));
+    const pw = L / n;
+    const gap = 0.1;
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (let i = 0; i <= n; ++i) { const x = i * pw; >%
+      Pose { translation %<= x >% 0 %<= H / 2 >% children [ Shape {
+        appearance %<= defined['POST'] ? 'USE POST' : (defined['POST'] = true, 'DEF POST PBRAppearance { baseColor IS postColor metalness 0.2 roughness 0.45 }') >%
+        geometry Box { size 0.06 0.06 %<= H >% } } ] }
+      %<= box(x, 0, 0.005, 0.16, 0.16, 0.01, 'FOOT', 'baseColor 0.2 0.2 0.2 metalness 0.6 roughness 0.5') >%
+      %< } >%
+      %< for (let i = 0; i < n; ++i) { const xc = (i + 0.5) * pw; const isGate = fields.gate.value && i === n - 1; >%
+      # panel frame
+      %<= box(xc, 0, gap + 0.015, pw - 0.08, 0.03, 0.03, 'FRAME', 'baseColor 0.08 0.08 0.08 metalness 0.3 roughness 0.6') >%
+      %<= box(xc, 0, H - 0.04, pw - 0.08, 0.03, 0.03, 'FRAME', '') >%
+      %<= box(xc - pw / 2 + 0.055, 0, (H + gap) / 2, 0.02, 0.03, H - gap - 0.05, 'FRAME', '') >%
+      %<= box(xc + pw / 2 - 0.055, 0, (H + gap) / 2, 0.02, 0.03, H - gap - 0.05, 'FRAME', '') >%
+      Pose { translation %<= xc >% 0 %<= (H + gap) / 2 >% children [ Shape {
+        appearance %<= defined['MESH'] ? 'USE MESH' : (defined['MESH'] = true, 'DEF MESH PBRAppearance { baseColor 1 1 1 baseColorMap ImageTexture { url [ "textures/fence_mesh.png" ] filtering 4 } metalness 0.2 roughness 0.6 textureTransform TextureTransform { scale ' + ((pw - 0.1) / 0.25) + ' ' + ((H - gap) / 0.25) + ' } }') >%
+        geometry Box { size %<= pw - 0.1 >% 0.003 %<= H - gap - 0.05 >% } } ] }
+      %< if (isGate) { >%
+      %<= box(xc + pw / 2 - 0.15, 0.03, 1.05, 0.03, 0.03, 0.2, 'HANDLE', 'baseColor 0.85 0.85 0.85 metalness 1 roughness 0.3') >%
+      %<= box(xc + pw / 2 - 0.07, -0.04, 1.25, 0.05, 0.04, 0.12, 'INTERLOCK', 'baseColor 0.95 0.75 0.0 metalness 0.1 roughness 0.5') >%
+      %<= box(xc + pw / 2 - 0.07, -0.062, 1.27, 0.03, 0.004, 0.03, 'INTERLOCK_RED', 'baseColor 0.85 0.05 0.05 metalness 0 roughness 0.4') >%
+      %< for (const z of [0.4, 1.8]) { >%
+      %<= cyl(xc - pw / 2 + 0.05, 0, z, 0.015, 0.1, '0 0 1 0', 'HANDLE', '') >%
+      %< } } } >%
+    ]
+  }
+}

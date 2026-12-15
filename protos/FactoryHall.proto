@@ -1,0 +1,108 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Production hall shell: epoxy-coated concrete floor, insulated steel
+# cladding walls, painted steel columns on a grid, roof trusses, dark roof
+# deck and rows of high-bay LED luminaires (the luminaires only glow; the
+# light comes from the light nodes of the world). Origin at floor centre.
+# template language: javascript
+
+PROTO FactoryHall [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "factory hall"
+  field SFVec2f    size        36 28
+  field SFFloat    height      9.0
+  field SFFloat    columnGrid  9.0
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const X = fields.size.value.x, Y = fields.size.value.y, H = fields.height.value;
+    const g = fields.columnGrid.value;
+    const cols = [];
+    for (let x = -X / 2 + g; x < X / 2 - 0.1; x += g) cols.push(x);
+    const rows = [-Y / 2 + 0.3, Y / 2 - 0.3];
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      # floor
+      Shape {
+        appearance PBRAppearance {
+          baseColorMap ImageTexture { url [ "textures/floor_epoxy.png" ] filtering 4 }
+          metalness 0 roughness 0.35
+          textureTransform TextureTransform { scale %<= X / 4 >% %<= Y / 4 >% }
+        }
+        geometry Plane { size %<= X >% %<= Y >% }
+      }
+      # walls (cladding outside the floor area, with a 1.2 m concrete plinth)
+      %< [[0, Y / 2 + 0.1, X + 0.4, 0.2], [0, -Y / 2 - 0.1, X + 0.4, 0.2], [X / 2 + 0.1, 0, 0.2, Y], [-X / 2 - 0.1, 0, 0.2, Y]].forEach(w => { >%
+      Pose { translation %<= w[0] >% %<= w[1] >% %<= H / 2 >% children [ Shape {
+        appearance %<= defined['CLAD'] ? 'USE CLAD' : (defined['CLAD'] = true, 'DEF CLAD PBRAppearance { baseColorMap ImageTexture { url [ "textures/wall_cladding.png" ] filtering 4 } metalness 0.3 roughness 0.5 textureTransform TextureTransform { scale 12 3 } }') >%
+        geometry Box { size %<= w[2] >% %<= w[3] >% %<= H >% } } ] }
+      %<= box(w[0], w[1], 0.6, w[2] + 0.02, w[3] + 0.02, 1.2, 'PLINTH', 'baseColor 0.55 0.56 0.57 metalness 0 roughness 0.8') >%
+      %< }); >%
+      # roof deck
+      %<= box(0, 0, H + 0.1, X + 0.4, Y + 0.4, 0.2, 'ROOF', 'baseColor 0.30 0.31 0.34 metalness 0.3 roughness 0.6') >%
+      # translucent clerestory daylight window bands along north & south walls
+      %< for (const wy of [-Y / 2 + 0.01, Y / 2 - 0.01]) { for (let wx = -X / 2 + 3.5; wx < X / 2 - 2; wx += 4.5) { >%
+      %<= box(wx, wy, H - 1.65, 3.6, 0.04, 1.1, 'WINDOW_FR', 'baseColor 0.22 0.24 0.28 metalness 0.5 roughness 0.4') >%
+      %<= box(wx, wy + (wy > 0 ? -0.025 : 0.025), H - 1.65, 3.45, 0.01, 0.96, 'CLERESTORY', 'baseColor 0.85 0.92 0.98 emissiveColor 0.72 0.84 0.96 emissiveIntensity 1.4 metalness 0 roughness 0.15') >%
+      %< } } >%
+      # overhead utility runs along north & south walls (blue compressed-air header + galvanized cable tray)
+      %< for (const wy of [-Y / 2 + 0.38, Y / 2 - 0.38]) { >%
+      %<= cyl(0, wy, 5.4, 0.045, X - 0.6, '0 1 0 1.5708', 'AIR_PIPE', 'baseColor 0.06 0.42 0.82 metalness 0.4 roughness 0.35') >%
+      %<= box(0, wy, 5.85, X - 0.6, 0.32, 0.06, 'CABLE_TRAY', 'baseColor 0.68 0.70 0.72 metalness 0.75 roughness 0.38') >%
+      %<= box(0, wy, 6.25, X - 0.6, 0.12, 0.12, 'BUSBAR', 'baseColor 0.92 0.72 0.08 metalness 0.2 roughness 0.42') >%
+      %< } >%
+      # columns (HEB 300 look) and roof trusses
+      %< for (const x of cols) { for (const y of rows) { >%
+      %<= box(x, y, H / 2, 0.3, 0.02, H, 'STEEL', 'baseColor 0.16 0.33 0.55 metalness 0.3 roughness 0.45') >%
+      %<= box(x, y - 0.14, H / 2, 0.02, 0.02, H, 'STEEL', '') >%
+      %<= box(x, y + 0.14, H / 2, 0.3, 0.02, H, 'STEEL', '') >%
+      %<= box(x, y, H / 2, 0.02, 0.3, H, 'STEEL', '') >%
+      Pose { translation %<= x >% %<= y >% 0.6 children [ Shape {
+        appearance %<= defined['GUARD'] ? 'USE GUARD' : (defined['GUARD'] = true, 'DEF GUARD PBRAppearance { baseColorMap ImageTexture { url [ "textures/hazard_stripes.png" ] filtering 4 } metalness 0 roughness 0.5 textureTransform TextureTransform { scale 2 4 } }') >%
+        geometry Box { size 0.42 0.42 1.2 } } ] }
+      %< } >%
+      %<= box(x, 0, H - 0.25, 0.25, Y, 0.06, 'TRUSS', 'baseColor 0.75 0.76 0.78 metalness 0.6 roughness 0.4') >%
+      %<= box(x, 0, H - 1.25, 0.25, Y, 0.06, 'TRUSS', '') >%
+      %< for (let y = -Y / 2 + 1; y < Y / 2; y += 2.0) { >%
+      %<= box(x, y, H - 0.75, 0.05, 0.05, 1.0, 'TRUSS', '') >%
+      %< } } >%
+      # high-bay LED luminaires
+      %< for (let x = -X / 2 + 4.5; x < X / 2 - 2; x += 6) { for (let y = -Y / 2 + 4; y < Y / 2 - 2; y += 5) { >%
+      %<= box(x, y, H - 1.6, 1.2, 0.35, 0.08, 'LUM_BODY', 'baseColor 0.85 0.86 0.88 metalness 0.5 roughness 0.4') >%
+      Pose { translation %<= x >% %<= y >% %<= H - 1.645 >% children [ Shape {
+        appearance %<= defined['LUM'] ? 'USE LUM' : (defined['LUM'] = true, 'DEF LUM PBRAppearance { baseColor 1 1 1 emissiveColor 1 0.98 0.92 emissiveIntensity 3 metalness 0 roughness 0.2 }') >%
+        geometry Box { size 1.15 0.3 0.01 } } ] }
+      %<= cyl(x, y, H - 0.8, 0.004, 1.5, '0 0 1 0', 'WIRE', 'baseColor 0.5 0.5 0.5 metalness 1 roughness 0.3') >%
+      %< } } >%
+    ]
+  }
+}

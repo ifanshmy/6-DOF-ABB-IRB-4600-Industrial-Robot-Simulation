@@ -1,0 +1,54 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Battery quarantine container for damaged / overheating modules: red steel
+# box with a hinged lid, sand-filled, on castor-less skids, with its sign.
+# The sign faces +x.
+# template language: javascript
+
+PROTO QuarantineContainer [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "quarantine container"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (const y of [-0.4, 0.4]) { >%
+      %<= box(0, y, 0.04, 1.0, 0.08, 0.08, 'SKID', 'baseColor 0.15 0.15 0.15 metalness 0.5 roughness 0.5') >%
+      %< } >%
+      %<= box(0, 0, 0.5, 1.0, 1.0, 0.84, 'RED', 'baseColor 0.75 0.06 0.06 metalness 0.3 roughness 0.4') >%
+      %<= box(0, 0, 0.94, 1.04, 1.04, 0.04, 'LID', 'baseColor 0.6 0.04 0.04 metalness 0.3 roughness 0.4') >%
+      %<= box(0.53, 0, 0.9, 0.03, 0.3, 0.03, 'HANDLE', 'baseColor 0.1 0.1 0.1 metalness 0.5 roughness 0.4') >%
+      %<= tex(0.5015, 0, 0.55, FACE_PX, 0.72, 0.4, 'textures/sign_quarantine.png', 0) >%
+    ]
+  }
+}

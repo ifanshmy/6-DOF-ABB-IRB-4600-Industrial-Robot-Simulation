@@ -1,0 +1,64 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Industrial roller shutter door in the hall wall: hazard-striped jambs,
+# hood box, slatted curtain, bottom bar, push buttons and a warning light.
+# Faces +x (inside of the hall). Origin at floor, wall face.
+# template language: javascript
+
+PROTO RollerShutterDoor [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "roller shutter door"
+  field SFFloat    width       4.0
+  field SFFloat    height      4.5
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const W = fields.width.value, H = fields.height.value;
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (const s of [-1, 1]) { >%
+      Pose { translation 0.1 %<= s * (W / 2 + 0.1) >% %<= H / 2 >% children [ Shape {
+        appearance %<= defined['JAMB'] ? 'USE JAMB' : (defined['JAMB'] = true, 'DEF JAMB PBRAppearance { baseColorMap ImageTexture { url [ "textures/hazard_stripes.png" ] filtering 4 } metalness 0 roughness 0.5 textureTransform TextureTransform { scale 1 10 } }') >%
+        geometry Box { size 0.2 0.2 %<= H >% } } ] }
+      %< } >%
+      %<= box(0.25, 0, H + 0.3, 0.5, W + 0.6, 0.6, 'HOOD', 'baseColor 0.55 0.57 0.6 metalness 0.6 roughness 0.45') >%
+      Pose { translation 0.05 0 %<= H / 2 >% children [ Shape {
+        appearance PBRAppearance { baseColorMap ImageTexture { url [ "textures/wall_cladding.png" ] filtering 4 } baseColor 0.85 0.88 0.92 metalness 0.5 roughness 0.45 textureTransform TextureTransform { rotation 1.5708 scale 1 %<= H / 0.25 >% } }
+        geometry Box { size 0.05 %<= W >% %<= H >% } } ] }
+      %<= box(0.09, 0, 0.05, 0.04, W, 0.1, 'BOTTOMBAR', 'baseColor 0.1 0.1 0.1 metalness 0.3 roughness 0.6') >%
+      %<= box(0.22, W / 2 + 0.4, 1.4, 0.06, 0.16, 0.25, 'BUTTONS', 'baseColor 0.8 0.8 0.8 metalness 0.2 roughness 0.5') >%
+      %<= cyl(0.255, W / 2 + 0.4, 1.45, 0.025, 0.02, '0 1 0 1.5708', 'BTN_G', 'baseColor 0 0.6 0.1 metalness 0 roughness 0.4') >%
+      %<= cyl(0.255, W / 2 + 0.4, 1.35, 0.025, 0.02, '0 1 0 1.5708', 'BTN_R', 'baseColor 0.8 0.05 0.05 metalness 0 roughness 0.4') >%
+      %<= cyl(0.25, W / 2 + 0.3, H + 0.15, 0.05, 0.08, '0 1 0 1.5708', 'LIGHT', 'baseColor 0.2 0.05 0.0 emissiveColor 0.9 0.3 0.0 metalness 0 roughness 0.3') >%
+    ]
+  }
+}

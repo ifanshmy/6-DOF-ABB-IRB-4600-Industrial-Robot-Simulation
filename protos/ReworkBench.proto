@@ -1,0 +1,100 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Module rework / MRB bench: steel frame workbench with ESD mat, upper
+# shelf with perforated tool board and tools, monitor, LED task light,
+# drawer cabinet, ESD grounding point and an operator chair. The operator
+# side looks towards -y.
+# template language: javascript
+
+PROTO ReworkBench [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "rework bench"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const FR = 'baseColor 0.55 0.57 0.6 metalness 0.6 roughness 0.45';
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (const x of [-0.95, 0.95]) { for (const y of [-0.35, 0.35]) { >%
+      %<= box(x, y, 0.44, 0.05, 0.05, 0.88, 'FRAME', FR) >%
+      %< } } >%
+      %<= box(0, 0, 0.88, 2.0, 0.8, 0.04, 'TOP', 'baseColor 0.25 0.26 0.28 metalness 0.4 roughness 0.5') >%
+      %<= box(0, 0, 0.902, 1.96, 0.76, 0.004, 'ESDMAT', 'baseColor 0.1 0.45 0.35 metalness 0 roughness 0.8') >%
+      %<= box(0, 0.05, 0.15, 1.9, 0.7, 0.03, 'TOP', '') >%
+      %< for (const x of [-0.95, 0.95]) { >%
+      %<= box(x, 0.37, 1.45, 0.05, 0.05, 1.1, 'FRAME', '') >%
+      %< } >%
+      # perforated steel pegboard
+      %<= box(0, 0.39, 1.40, 1.9, 0.02, 0.85, 'BOARD', 'baseColor 0.45 0.47 0.50 metalness 0.5 roughness 0.5') >%
+      %<= tex(0, 0.379, 1.40, FACE_NY, 1.86, 0.81, 'textures/rework_pegboard.png', 0) >%
+      %<= box(0, 0.25, 1.95, 2.0, 0.30, 0.03, 'TOP', '') >%
+      # insulated screwdrivers (red/yellow handles + metallic shafts)
+      %< [[-0.72, 0.12, 0.14], [-0.58, 0.11, 0.18], [-0.44, 0.10, 0.12]].forEach(t => { >%
+      %<= cyl(t[0], 0.365, 1.50, 0.015, t[1], '0 0 1 0', 'TOOL_H', 'baseColor 0.85 0.12 0.08 metalness 0.1 roughness 0.45') >%
+      %<= cyl(t[0], 0.365, 1.50 - t[1] / 2 - t[2] / 2, 0.004, t[2], '0 0 1 0', 'TOOL_S', 'baseColor 0.85 0.86 0.88 metalness 1 roughness 0.2') >%
+      %< }); >%
+      # torque wrench & HV caliper on pegboard
+      %<= box(0.0, 0.368, 1.56, 0.40, 0.016, 0.026, 'TOOL_S', '') >%
+      %<= box(-0.18, 0.368, 1.56, 0.10, 0.022, 0.034, 'TOOL2', 'baseColor 0.12 0.12 0.14 metalness 0.3 roughness 0.6') >%
+      %<= box(0.50, 0.368, 1.50, 0.24, 0.012, 0.022, 'TOOL_S', '') >%
+      %<= box(0.40, 0.368, 1.47, 0.02, 0.012, 0.07, 'TOOL_S', '') >%
+      %<= box(0.46, 0.368, 1.47, 0.02, 0.012, 0.07, 'TOOL_S', '') >%
+      # QC diagnostic monitor with live-style BMS UI texture
+      %<= box(0.55, 0.15, 1.14, 0.58, 0.03, 0.34, 'MON', 'baseColor 0.05 0.05 0.06 metalness 0.2 roughness 0.4') >%
+      %<= tex(0.55, 0.134, 1.14, FACE_NY, 0.54, 0.30, 'textures/rework_monitor.png', 0.85) >%
+      %<= box(0.55, 0.17, 0.95, 0.05, 0.05, 0.12, 'MON', '') >%
+      %<= box(0.55, 0.15, 0.908, 0.22, 0.16, 0.012, 'MON', '') >%
+      # keyboard, mouse, yellow multimeter & barcode scanner on ESD mat
+      %<= box(0.48, -0.10, 0.912, 0.42, 0.14, 0.016, 'MON', '') >%
+      %<= box(0.76, -0.10, 0.914, 0.065, 0.105, 0.022, 'MON', '') >%
+      %<= box(0.06, -0.12, 0.922, 0.10, 0.18, 0.035, 'METER', 'baseColor 0.96 0.76 0.02 metalness 0.1 roughness 0.45') >%
+      %<= box(0.06, -0.09, 0.941, 0.075, 0.065, 0.002, 'MLCD', 'baseColor 0.18 0.24 0.20 metalness 0 roughness 0.3') >%
+      %<= box(0.84, 0.12, 0.935, 0.06, 0.08, 0.06, 'MON', '') >%
+      %<= box(0.84, 0.10, 1.00, 0.045, 0.05, 0.11, 'TOOL_H', '') >%
+      %<= box(-0.3, 0.05, 1.82, 0.8, 0.12, 0.04, 'LAMP', 'baseColor 0.9 0.9 0.9 metalness 0.3 roughness 0.4') >%
+      %<= box(-0.3, 0.05, 1.799, 0.76, 0.1, 0.002, 'LAMPLIGHT', 'baseColor 1 1 1 emissiveColor 1 1 0.95 emissiveIntensity 2 metalness 0 roughness 0.2') >%
+      %<= box(-0.65, 0.0, 0.43, 0.5, 0.65, 0.66, 'DRAWER', 'baseColor 0.1 0.3 0.6 metalness 0.3 roughness 0.45') >%
+      %< for (let z = 0.2; z < 0.75; z += 0.16) { >%
+      %<= box(-0.65, -0.33, z, 0.3, 0.02, 0.02, 'HANDLE', 'baseColor 0.8 0.8 0.82 metalness 1 roughness 0.3') >%
+      %< } >%
+      %<= box(0.9, -0.405, 0.8, 0.06, 0.01, 0.06, 'ESD', 'baseColor 0.98 0.78 0 metalness 0 roughness 0.5') >%
+      # 5-star caster chair
+      %< for (let i = 0; i < 5; ++i) { const a = i * 1.2566; >%
+      Pose { translation %<= 0.1 + 0.14 * Math.cos(a) >% %<= -0.75 + 0.14 * Math.sin(a) >% 0.06 rotation 0 0 1 %<= a >% children [ Shape { appearance %<= app('CHAIR', 'baseColor 0.08 0.08 0.09 metalness 0.25 roughness 0.55') >% geometry Box { size 0.28 0.035 0.03 } } ] }
+      %<= cyl(0.1 + 0.26 * Math.cos(a), -0.75 + 0.26 * Math.sin(a), 0.025, 0.025, 0.03, '1 0 0 1.5708', 'CHAIR', '') >%
+      %< } >%
+      %<= cyl(0.1, -0.75, 0.31, 0.028, 0.48, '0 0 1 0', 'TOOL_S', '') >%
+      %<= box(0.1, -0.75, 0.57, 0.46, 0.44, 0.065, 'CHAIR', '') >%
+      %<= box(0.1, -0.96, 0.84, 0.42, 0.055, 0.44, 'CHAIR', '') >%
+    ]
+  }
+}

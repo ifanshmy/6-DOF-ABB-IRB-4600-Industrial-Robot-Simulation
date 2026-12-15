@@ -1,0 +1,97 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Selective adjustable pallet racking (EN 15512 style): blue upright frames
+# with bracing and base plates, orange step beams, mesh decks, column
+# guards, end protector and load notice. Bays along +x, the loading face
+# looks towards -y. Each bay holds 3 pallets per level (1200 x 800 mm,
+# 800 mm facing the aisle); loads are varied pseudo-randomly.
+# template language: javascript
+
+PROTO PalletRack [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "pallet rack"
+  field SFInt32    bays        4
+  field MFFloat    levels      [0.0 1.6 3.2]     # beam heights (0 = floor storage)
+  field SFFloat    height      4.8
+  field SFInt32    seed        7
+  field SFFloat    fill        0.8
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const nb = fields.bays.value, H = fields.height.value, D = 1.1, BW = 2.7;
+    const lv = fields.levels.value;
+    let seed = fields.seed.value;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed % 10000) / 10000; };
+    const UP = 'baseColor 0.06 0.25 0.6 metalness 0.3 roughness 0.45';
+    const BEAM = 'baseColor 0.95 0.42 0.05 metalness 0.2 roughness 0.45';
+    const xs = [];
+    for (let i = 0; i <= nb; ++i) xs.push(i * (BW + 0.09));
+    const loads = [
+      ['CARTON', 'baseColor 1 1 1 baseColorMap ImageTexture { url [ "textures/rack_carton.png" ] filtering 4 } metalness 0 roughness 0.82', 0.95],
+      ['WRAP', 'baseColor 1 1 1 baseColorMap ImageTexture { url [ "textures/rack_wrap.png" ] filtering 4 } metalness 0.05 roughness 0.22', 1.08],
+      ['CRATE', 'baseColor 0.18 0.28 0.44 metalness 0.08 roughness 0.52', 0.75],
+      ['CRATE_G', 'baseColor 0.24 0.25 0.28 metalness 0.08 roughness 0.55', 0.62]];
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (const x of xs) { for (const y of [-D / 2, D / 2]) { >%
+      %<= box(x, y, H / 2, 0.09, 0.07, H, 'UPRIGHT', UP) >%
+      %<= box(x, y, 0.005, 0.15, 0.15, 0.01, 'BASEPLATE', 'baseColor 0.35 0.36 0.38 metalness 0.8 roughness 0.4') >%
+      %< } >%
+      %< for (let z = 0.15; z < H; z += 0.9) { >%
+      %<= box(x, 0, z, 0.03, D, 0.03, 'UPRIGHT', '') >%
+      %< if (z + 0.9 < H) { >%
+      Pose { translation %<= x >% 0 %<= z + 0.45 >% rotation 1 0 0 %<= Math.atan2(0.9, D) >% children [ Shape { appearance USE UPRIGHT geometry Box { size 0.025 %<= Math.hypot(D, 0.9) >% 0.025 } } ] }
+      %< } } >%
+      %<= box(x, -D / 2 - 0.08, 0.2, 0.22, 0.12, 0.4, 'COLGUARD', 'baseColor 0.98 0.78 0.0 metalness 0.2 roughness 0.45') >%
+      %< } >%
+      %< for (let b = 0; b < nb; ++b) { const xc = (xs[b] + xs[b + 1]) / 2; >%
+      %< for (const z of lv) { >%
+      %< if (z > 0) { for (const y of [-D / 2, D / 2]) { >%
+      %<= box(xc, y, z - 0.06, BW, 0.05, 0.12, 'BEAM', BEAM) >%
+      %< } >%
+      Pose { translation %<= xc >% 0 %<= z - 0.002 >% children [ Shape {
+        appearance %<= defined['DECK'] ? 'USE DECK' : (defined['DECK'] = true, 'DEF DECK PBRAppearance { baseColor 0.8 0.8 0.82 baseColorMap ImageTexture { url [ "textures/fence_mesh.png" ] filtering 4 } metalness 0.6 roughness 0.4 textureTransform TextureTransform { scale 10 4 } }') >%
+        geometry Box { size %<= BW - 0.02 >% %<= D >% 0.004 } } ] }
+      %< } >%
+      %< for (let p = 0; p < 3; ++p) { if (rnd() > fields.fill.value) continue; const px = xc + (p - 1) * 0.88; const L = loads[Math.floor(rnd() * loads.length)]; const hgt = L[2] * (0.8 + 0.3 * rnd()); >%
+      # Euro-pallet: 3 runners + top deck
+      %< for (const rx of [-0.33, 0, 0.33]) { >%
+      %<= box(px + rx, 0, z + 0.055, 0.10, 1.18, 0.11, 'PALLET', 'baseColor 0.60 0.44 0.26 metalness 0 roughness 0.88') >%
+      %< } >%
+      %<= box(px, 0, z + 0.127, 0.80, 1.20, 0.034, 'PALLET', '') >%
+      %<= box(px, 0, z + 0.144 + hgt / 2, 0.76, 1.12, hgt, L[0], L[1]) >%
+      %< } } } >%
+      %<= box(-0.15, 0, 0.2, 0.08, D + 0.3, 0.4, 'COLGUARD', '') >%
+      %<= tex(-0.046, -D / 2 - 0.0005, 2.2, FACE_NY, 0.4, 0.5, 'textures/sign_rack_load.png', 0) >%
+    ]
+  }
+}

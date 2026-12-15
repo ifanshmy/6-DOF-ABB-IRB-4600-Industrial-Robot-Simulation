@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# MATLAB
+*.asv
+*.m~
+
+# Webots local UI state
+worlds/*.wbproj
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini

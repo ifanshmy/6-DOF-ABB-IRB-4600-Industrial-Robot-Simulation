@@ -1,0 +1,53 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# 200 mm welded steel riser for the IRB 4600 with a 1.2 m floor plate,
+# chemical anchor bolts and cable entry. Top surface at z = 0.20.
+# template language: javascript
+
+PROTO RobotPedestal [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "robot pedestal"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %<= box(0, 0, 0.015, 1.2, 1.2, 0.03, 'PLATE', 'baseColor 0.3 0.31 0.33 metalness 0.7 roughness 0.45') >%
+      %<= box(0, 0, 0.11, 0.9, 0.9, 0.16, 'RISER', 'baseColor 0.95 0.45 0.0 metalness 0.2 roughness 0.45') >%
+      %<= box(0, 0, 0.195, 0.95, 0.95, 0.01, 'PLATE', '') >%
+      %< for (const x of [-0.52, 0.52]) { for (const y of [-0.52, 0, 0.52]) { >%
+      %<= cyl(x, y, 0.04, 0.02, 0.02, '0 0 1 0', 'BOLT', 'baseColor 0.75 0.76 0.78 metalness 1 roughness 0.3') >%
+      %< } } >%
+      %<= box(-0.46, 0, 0.11, 0.03, 0.3, 0.12, 'ENTRY', 'baseColor 0.1 0.1 0.1 metalness 0.2 roughness 0.6') >%
+    ]
+  }
+}

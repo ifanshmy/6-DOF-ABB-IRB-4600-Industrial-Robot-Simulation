@@ -1,0 +1,63 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Wall-mounted fire point: lithium-battery (AVD) extinguisher on a bracket, CO2
+# extinguisher, fire blanket bag and the sign above. Backboard faces +x.
+# template language: javascript
+
+PROTO FireExtinguisherStation [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "fire point"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const unit = (y, body, label) =>
+      cyl(0.11, y, 0.95, 0.085, 0.55, '0 0 1 0', body, label) +
+      cyl(0.11, y, 1.25, 0.05, 0.05, '0 0 1 0', 'HEAD', 'baseColor 0.1 0.1 0.1 metalness 0.5 roughness 0.4') +
+      box(0.11, y + 0.05, 1.28, 0.08, 0.02, 0.02, 'HEAD', '') +
+      cyl(0.195, y, 0.95, 0.008, 0.45, '0 0 1 0', 'HEAD', '');
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %<= box(0.005, 0, 1.25, 0.01, 0.9, 1.9, 'BOARD', 'baseColor 0.8 0.05 0.08 metalness 0 roughness 0.5') >%
+      # free-standing frame: two posts behind the board and a floor base
+      %< for (const y of [-0.38, 0.38]) { >%
+      %<= box(-0.03, y, 1.1, 0.05, 0.05, 2.2, 'FRAME', 'baseColor 0.2 0.2 0.22 metalness 0.6 roughness 0.45') >%
+      %< } >%
+      %<= box(0.05, 0, 0.02, 0.45, 0.95, 0.04, 'FRAME', '') >%
+      %<= unit(-0.22, 'EXT_RED', 'baseColor 0.8 0.05 0.05 metalness 0.3 roughness 0.35') >%
+      %<= unit(0.0, 'EXT_RED', '') >%
+      %<= box(0.11, 0, 0.88, 0.172, 0.172, 0.12, 'BAND', 'baseColor 0.1 0.55 0.2 metalness 0.2 roughness 0.4') >%
+      %<= box(0.06, 0.25, 1.05, 0.1, 0.25, 0.32, 'BLANKET', 'baseColor 0.85 0.1 0.1 metalness 0 roughness 0.8') >%
+      %<= box(0.112, 0.25, 1.1, 0.002, 0.16, 0.08, 'WHITE', 'baseColor 0.95 0.95 0.95 metalness 0 roughness 0.6') >%
+      %<= tex(0.0105, 0, 1.85, FACE_PX, 0.5, 0.625, 'textures/sign_fire_lithium.png', 0) >%
+    ]
+  }
+}

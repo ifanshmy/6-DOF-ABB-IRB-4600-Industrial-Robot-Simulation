@@ -1,0 +1,57 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Returnable module transport box (large load carrier) on a plastic pallet,
+# closed lid, Class 9 (UN3480) lithium battery labels. Holds 4 modules.
+# template language: javascript
+
+PROTO ModuleCrate [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "module crate"
+  field SFColor    color       0.2 0.3 0.45
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (const x of [-0.5, 0, 0.5]) { >%
+      %<= box(x, 0, 0.06, 0.12, 0.8, 0.12, 'PALLET', 'baseColor 0.12 0.12 0.13 metalness 0 roughness 0.8') >%
+      %< } >%
+      %<= box(0, 0, 0.135, 1.2, 0.8, 0.03, 'PALLET', '') >%
+      Pose { translation 0 0 0.45 children [ Shape {
+        appearance PBRAppearance { baseColor IS color metalness 0 roughness 0.6 }
+        geometry Box { size 1.2 0.8 0.6 } } ] }
+      %<= box(0, 0, 0.765, 1.22, 0.82, 0.03, 'LID', 'baseColor 0.15 0.22 0.33 metalness 0 roughness 0.6') >%
+      %<= tex(0.6005, 0.15, 0.45, FACE_PX, 0.2, 0.2, 'textures/label_class9.png', 0) >%
+      %<= tex(0, -0.4005, 0.45, FACE_NY, 0.2, 0.2, 'textures/label_class9.png', 0) >%
+    ]
+  }
+}

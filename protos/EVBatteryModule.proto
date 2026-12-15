@@ -1,0 +1,206 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial/battery
+# EV lithium-ion battery module, VDA-style 590 format, 12S2P.
+# 24 prismatic NMC cells (173 x 45 x 115 mm, 2 rows x 12) between cast aluminium
+# end plates and steel side straps, laser-welded aluminium/copper busbars,
+# cell supervision circuit (CSC) cover in the middle, orange HV terminal covers
+# and an LV sense connector. 590 x 355 x 130 mm, 26 kg.
+# Origin: bottom centre of the module, x = length, y = width, z = up.
+# The robot's vacuum cups land on the two end plates and the CSC cover (z = 0.130).
+# template language: javascript
+
+PROTO EVBatteryModule [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "battery module"
+  field MFString   labelUrl    "textures/module_label_1.png"   # unique serial label
+  field SFColor    cellColor   0.09 0.32 0.62                  # blue PET cell wrap
+]
+{
+  %<
+    const L = 0.590, W = 0.355, H = 0.130;
+    const nx = 12, cellX = 0.045, cellY = 0.173, cellZ = 0.115;
+    const z0 = 0.008;                     // top of the base plate
+    const xs = [];
+    for (let i = 0; i < nx; ++i) xs.push(-0.27 + cellX / 2 + i * cellX);
+    const ys = [-0.0865, 0.0865];
+    const defined = {};
+    // first use of an appearance emits "DEF name {...}", later uses emit "USE name"
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    model "EV battery module M590-12S2P"
+    description "Li-ion module 44.4 V 100 Ah 4.44 kWh, 26 kg"
+    children [
+      # ---------------- base plate / thermal interface
+      Pose {
+        translation 0 0 0.004
+        children [ Shape {
+          appearance DEF MOD_DARK PBRAppearance { baseColor 0.16 0.17 0.18 metalness 0.3 roughness 0.6 }
+          geometry Box { size %<= L >% %<= W >% 0.008 }
+        } ]
+      }
+      # ---------------- compression pad core (fills gaps between cells)
+      Pose {
+        translation 0 0 %<= z0 + 0.054 >%
+        children [ Shape { appearance USE MOD_DARK geometry Box { size 0.538 0.344 0.108 } } ]
+      }
+      # ---------------- prismatic cells
+      %< for (const x of xs) { for (const y of ys) { >%
+      Pose {
+        translation %<= x >% %<= y >% %<= z0 + cellZ / 2 >%
+        children [ Shape {
+          appearance %<= app('CELL_WRAP', 'baseColor IS cellColor metalness 0 roughness 0.35') >%
+          geometry Box { size %<= cellX - 0.0016 >% %<= cellY - 0.002 >% %<= cellZ >% }
+        } ]
+      }
+      %< } } >%
+      # ---------------- cell lids (aluminium can tops)
+      %< for (const x of xs) { for (const y of ys) { >%
+      Pose {
+        translation %<= x >% %<= y >% %<= z0 + cellZ + 0.001 >%
+        children [ Shape {
+          appearance %<= app('CELL_LID', 'baseColor 0.78 0.79 0.8 metalness 1 roughness 0.3') >%
+          geometry Box { size %<= cellX - 0.003 >% %<= cellY - 0.004 >% 0.002 }
+        } ]
+      }
+      Pose {
+        translation %<= x >% %<= y >% %<= z0 + cellZ + 0.0021 >%
+        children [ Shape {
+          appearance %<= app('VENT', 'baseColor 0.05 0.05 0.05 metalness 0 roughness 0.8') >%
+          geometry Cylinder { height 0.0004 radius 0.007 subdivision 12 }
+        } ]
+      }
+      %< } } >%
+      # ---------------- busbars (series connection along x, both rows connected = 2P)
+      %<
+        let k = 0;
+        for (let t = 0; t < 2; ++t) {        // terminal line: y offset -0.055 / +0.055 within each row
+          for (let r = 0; r < 2; ++r) {
+            const y = ys[r] + (t === 0 ? -0.052 : 0.052);
+            const start = (t === 0) ? 0 : 1;   // stagger the busbars on the two terminal lines
+            for (let i = start; i + 1 < nx; i += 2) {
+              const xc = (xs[i] + xs[i + 1]) / 2;
+              const copper = (k % 2 === 0);
+              ++k;
+      >%
+      Pose {
+        translation %<= xc >% %<= y >% %<= z0 + cellZ + 0.0055 >%
+        children [ Shape {
+          appearance PBRAppearance { baseColor %<= copper ? '0.80 0.48 0.30' : '0.82 0.83 0.85' >% metalness 1 roughness 0.3 }
+          geometry Box { size 0.084 0.030 0.003 }
+        } ]
+      }
+      %<    }
+          }
+        }
+      >%
+      # cell terminals (posts under the busbars)
+      %< for (const x of xs) { for (const y of ys) { for (const s of [-0.052, 0.052]) { >%
+      Pose {
+        translation %<= x >% %<= y + s >% %<= z0 + cellZ + 0.003 >%
+        children [ Shape { appearance USE CELL_LID geometry Box { size 0.022 0.022 0.004 } } ]
+      }
+      %< } } } >%
+      # ---------------- end plates (cast aluminium) with ribs and bolt sleeves
+      %< for (const sx of [-1, 1]) { >%
+      Pose {
+        translation %<= sx * (L / 2 - 0.0125) >% 0 %<= H / 2 >%
+        children [ Shape {
+          appearance %<= app('END_PLATE', 'baseColor 0.72 0.74 0.76 metalness 0.9 roughness 0.45') >%
+          geometry Box { size 0.025 %<= W >% %<= H >% }
+        } ]
+      }
+      %< for (const z of [0.03, 0.065, 0.10]) { >%
+      Pose {
+        translation %<= sx * (L / 2 + 0.0015) >% 0 %<= z >%
+        children [ Shape { appearance USE END_PLATE geometry Box { size 0.003 %<= W - 0.04 >% 0.008 } } ]
+      }
+      %< } >%
+      %< for (const y of [-0.15, 0.15]) { >%
+      Pose {
+        translation %<= sx * (L / 2 - 0.0125) >% %<= y >% %<= H + 0.0003 >%
+        children [ Shape {
+          appearance %<= app('BOLT_HOLE', 'baseColor 0.1 0.1 0.1 metalness 0.5 roughness 0.5') >%
+          geometry Cylinder { height 0.0006 radius 0.0085 subdivision 16 }
+        } ]
+      }
+      %< } } >%
+      # ---------------- side straps (painted steel)
+      %< for (const sy of [-1, 1]) { >%
+      Pose {
+        translation 0 %<= sy * (W / 2 - 0.00225) >% %<= z0 + 0.0575 >%
+        children [ Shape {
+          appearance %<= app('SIDE_STRAP', 'baseColor 0.22 0.23 0.25 metalness 0.4 roughness 0.5') >%
+          geometry Box { size 0.540 0.0045 0.105 }
+        } ]
+      }
+      %< } >%
+      # module label on the +y side strap
+      Pose {
+        translation -0.12 %<= W / 2 + 0.0002 >% 0.068
+        rotation 0 0.7071068 0.7071068 3.1415927
+        children [ Shape {
+          appearance PBRAppearance {
+            baseColorMap ImageTexture { url [ "%<= fields.labelUrl.value[0] >%" ] filtering 4 }
+            metalness 0 roughness 0.6
+          }
+          geometry Plane { size 0.18 0.09 }
+        } ]
+      }
+      # ---------------- CSC cover (cell supervision circuit) along the centre
+      Pose {
+        translation 0 0 %<= H - 0.006 >%
+        children [ Shape {
+          appearance DEF CSC PBRAppearance { baseColor 0.12 0.12 0.13 metalness 0 roughness 0.55 }
+          geometry Box { size 0.52 0.05 0.012 }
+        } ]
+      }
+      Pose {
+        translation -0.2 0 %<= H + 0.0003 >%
+        children [ Shape {
+          appearance PBRAppearance { baseColor 1 1 1 metalness 0 roughness 0.6 }
+          geometry Box { size 0.05 0.03 0.0006 }
+        } ]
+      }
+      # LV sense connector (-x end)
+      Pose {
+        translation %<= -L / 2 - 0.012 >% 0.09 0.075
+        children [ Shape { appearance USE CSC geometry Box { size 0.024 0.05 0.03 } } ]
+      }
+      # ---------------- HV terminals with orange covers (+x end)
+      %< for (const y of [-0.115, 0.115]) { >%
+      Pose {
+        translation %<= L / 2 - 0.045 >% %<= y >% %<= H - 0.004 >%
+        children [ Shape {
+          appearance %<= app('HV_ORANGE', 'baseColor 1 0.42 0.0 metalness 0 roughness 0.45') >%
+          geometry Box { size 0.05 0.06 0.008 }
+        } ]
+      }
+      %< } >%
+      Pose {
+        translation %<= L / 2 - 0.045 >% -0.115 %<= H + 0.0001 >%
+        children [ Shape {
+          appearance PBRAppearance { baseColor 0.85 0.1 0.1 metalness 0 roughness 0.5 }
+          geometry Box { size 0.014 0.014 0.0004 }
+        } ]
+      }
+      Pose {
+        translation %<= L / 2 - 0.045 >% 0.115 %<= H + 0.0001 >%
+        children [ Shape {
+          appearance PBRAppearance { baseColor 0.05 0.05 0.05 metalness 0 roughness 0.5 }
+          geometry Box { size 0.014 0.004 0.0004 }
+        } ]
+      }
+    ]
+  }
+}

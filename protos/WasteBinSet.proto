@@ -1,0 +1,55 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Colour-coded waste station: general waste, metal scrap and a lidded red
+# Li-ion battery waste bin on a drip tray. Labels face -y.
+# template language: javascript
+
+PROTO WasteBinSet [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "waste station"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const bins = [[-0.75, 'BIN_GREY', '0.35 0.36 0.38', 'textures/bin_general.png'],
+                  [0.0, 'BIN_BLUE', '0.05 0.3 0.65', 'textures/bin_metal.png'],
+                  [0.75, 'BIN_RED', '0.75 0.06 0.06', 'textures/bin_liion.png']];
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %<= box(0, 0.05, 0.02, 2.3, 0.9, 0.04, 'TRAY', 'baseColor 0.2 0.2 0.2 metalness 0.5 roughness 0.5') >%
+      %< bins.forEach(b => { >%
+      %<= box(b[0], 0.05, 0.5, 0.62, 0.62, 0.92, b[1], 'baseColor ' + b[2] + ' metalness 0.2 roughness 0.5') >%
+      %<= box(b[0], 0.05, 0.98, 0.66, 0.66, 0.04, 'LID', 'baseColor 0.1 0.1 0.1 metalness 0.2 roughness 0.6') >%
+      %<= tex(b[0], -0.2605, 0.62, FACE_NY, 0.4, 0.2, b[3], 0) >%
+      %< }); >%
+    ]
+  }
+}

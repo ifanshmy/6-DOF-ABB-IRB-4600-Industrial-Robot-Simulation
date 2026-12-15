@@ -1,0 +1,10 @@
+ST-050 module-to-pack loading - Webots + MATLAB results (14-Dec-2026 23:26:40)
+modules placed            : 4 / 4
+pack takt (arrival to exit): 76.72 s
+robot cycle per module    : 20.27 13.70 13.74 13.70  s (module 1 includes the pack arrival)
+steady-state robot cycle  : 13.71 s (modules 2-4)
+robot-limited throughput  : 263 modules/h = 65.6 packs/h
+station throughput        : 46.9 packs/h (incl. pack transfer)
+max placement error       : 0.292 mm, yaw 0.0000 deg
+DH FK vs Webots flange    : 4.18e-04 mm, 2.64e-04 deg (max over 1528 poses at rest)
+sensor timing check (mm)  : lag0 1.28  lag1 52.21  lag2 104.36 (max while moving)

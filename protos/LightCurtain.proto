@@ -1,0 +1,61 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Safety light curtain (type 4, muted for pallets) guarding a conveyor
+# opening: emitter and receiver columns facing each other across `width`
+# (along y), yellow housings with black optical windows and red beam LEDs.
+# template language: javascript
+
+PROTO LightCurtain [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "light curtain"
+  field SFFloat    width       1.4
+  field SFFloat    height      1.5
+  field SFColor    beamColor   0.9 0.05 0.02
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const W = fields.width.value, H = fields.height.value;
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (const s of [0, 1]) { const y = s * W; const face = s ? -1 : 1; >%
+      %<= box(0, y, H / 2 + 0.25, 0.05, 0.05, H, 'HOUSING', 'baseColor 0.96 0.75 0.05 metalness 0.1 roughness 0.45') >%
+      %<= box(0, y + face * 0.0255, H / 2 + 0.25, 0.03, 0.001, H - 0.06, 'WINDOW', 'baseColor 0.02 0.02 0.02 metalness 0.2 roughness 0.1') >%
+      %<= box(0, y, 0.125, 0.04, 0.04, 0.25, 'STAND', 'baseColor 0.2 0.2 0.22 metalness 0.6 roughness 0.4') >%
+      %<= box(0, y, 0.005, 0.2, 0.2, 0.01, 'STAND', '') >%
+      %< for (let z = 0.33; z < H + 0.2; z += 0.09) { >%
+      Pose { translation 0 %<= y + face * 0.0262 >% %<= z >% children [ Shape {
+        appearance %<= defined['LED'] ? 'USE LED' : (defined['LED'] = true, 'DEF LED PBRAppearance { baseColor 0.2 0 0 emissiveColor IS beamColor emissiveIntensity 2 metalness 0 roughness 0.3 }') >%
+        geometry Box { size 0.008 0.0005 0.008 } } ] }
+      %< } } >%
+    ]
+  }
+}

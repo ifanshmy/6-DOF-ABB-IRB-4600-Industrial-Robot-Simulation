@@ -1,0 +1,77 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Robot controller / station PLC cabinet, RAL 7035 light grey, two doors with
+# handles, main isolator switch, filter fans, cable entry plinth and labels.
+# Front face looks towards +x. Origin at floor centre.
+# template language: javascript
+
+PROTO ControlCabinet [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "control cabinet"
+  field SFVec3f    size        0.6 1.2 2.0
+  field MFString   labelUrl    "textures/label_controller.png"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const D = fields.size.value.x, W = fields.size.value.y, H = fields.size.value.z;
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %<= box(0, 0, 0.05, D - 0.02, W - 0.02, 0.1, 'PLINTH', 'baseColor 0.08 0.08 0.08 metalness 0.2 roughness 0.7') >%
+      %<= box(0, 0, 0.1 + (H - 0.1) / 2, D, W, H - 0.1, 'RAL7035', 'baseColor 0.78 0.79 0.78 metalness 0.12 roughness 0.42') >%
+      # top cable-entry hood & orange ABB-style controller accent stripe
+      %<= box(0, 0, H + 0.04, D - 0.06, W - 0.08, 0.08, 'PLINTH', '') >%
+      %<= box(D / 2 + 0.002, 0, H - 0.08, 0.004, W - 0.04, 0.035, 'ACCENT', 'baseColor 0.95 0.42 0.02 metalness 0.15 roughness 0.4') >%
+      %<= box(D / 2 + 0.0006, 0, 0.1 + (H - 0.1) / 2, 0.001, 0.004, H - 0.16, 'SEAM', 'baseColor 0.2 0.2 0.2 metalness 0 roughness 0.8') >%
+      # status pilot lights (Power white, Auto green, Fault red)
+      %<= cyl(D / 2 + 0.006, -W / 4 - 0.10, 1.78, 0.012, 0.012, '0 1 0 1.5708', 'PILOT_W', 'baseColor 0.9 0.95 1 emissiveColor 0.85 0.92 1 emissiveIntensity 2 metalness 0 roughness 0.2') >%
+      %<= cyl(D / 2 + 0.006, -W / 4, 1.78, 0.012, 0.012, '0 1 0 1.5708', 'PILOT_G', 'baseColor 0.1 0.8 0.2 emissiveColor 0.1 0.95 0.3 emissiveIntensity 2.5 metalness 0 roughness 0.2') >%
+      %<= cyl(D / 2 + 0.006, -W / 4 + 0.10, 1.78, 0.012, 0.012, '0 1 0 1.5708', 'PILOT_R', 'baseColor 0.35 0.05 0.05 metalness 0 roughness 0.3') >%
+      %< for (const s of [-1, 1]) { >%
+      %<= box(D / 2 + 0.02, s * 0.06, 1.05, 0.03, 0.025, 0.18, 'HANDLE', 'baseColor 0.1 0.1 0.1 metalness 0.3 roughness 0.5') >%
+      %<= box(D / 2 + 0.004, s * W / 4, 0.4, 0.008, 0.2, 0.2, 'FAN', 'baseColor 0.6 0.61 0.62 metalness 0.2 roughness 0.6') >%
+      %< for (let z = 0.32; z < 0.49; z += 0.03) { >%
+      %<= box(D / 2 + 0.0085, s * W / 4, z, 0.001, 0.17, 0.008, 'SLOT', 'baseColor 0.15 0.15 0.15 metalness 0 roughness 0.8') >%
+      %< } } >%
+      # side-mounted FlexPendant teach pendant in holster (-y side)
+      %<= box(0.05, -W / 2 - 0.025, 1.25, 0.22, 0.05, 0.16, 'PLINTH', '') >%
+      %<= box(0.05, -W / 2 - 0.055, 1.28, 0.24, 0.04, 0.18, 'PENDANT', 'baseColor 0.2 0.21 0.23 metalness 0.2 roughness 0.5') >%
+      %<= box(0.05, -W / 2 - 0.077, 1.28, 0.17, 0.002, 0.12, 'PSCR', 'baseColor 0.05 0.12 0.22 emissiveColor 0.15 0.45 0.75 emissiveIntensity 1.2 metalness 0 roughness 0.2') >%
+      %<= cyl(0.15, -W / 2 - 0.076, 1.34, 0.016, 0.014, '1 0 0 1.5708', 'RED', 'baseColor 0.8 0.05 0.05 metalness 0 roughness 0.4') >%
+      %<= cyl(0.05, -W / 2 - 0.04, 0.92, 0.009, 0.56, '0 0 1 0', 'HANDLE', '') >%
+      # main isolator (red handle on yellow plate)
+      %<= box(D / 2 + 0.004, W / 4, 1.45, 0.008, 0.16, 0.16, 'YELLOW', 'baseColor 0.98 0.78 0.0 metalness 0 roughness 0.5') >%
+      %<= cyl(D / 2 + 0.02, W / 4, 1.45, 0.05, 0.03, '0 1 0 1.5708', 'RED', '') >%
+      %<= box(D / 2 + 0.04, W / 4, 1.45, 0.02, 0.025, 0.12, 'RED', '') >%
+      %<= tex(D / 2 + 0.001, -W / 4, 1.55, FACE_PX, 0.4, 0.15, fields.labelUrl.value[0], 0) >%
+    ]
+  }
+}

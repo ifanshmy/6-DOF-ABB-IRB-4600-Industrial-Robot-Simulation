@@ -1,0 +1,40 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Floor marking tape / painted area (2 mm thick) with a plain colour or a
+# tiled texture (hazard stripes, walkway). Origin at the centre.
+# template language: javascript
+
+PROTO FloorMarking [
+  field SFVec3f    translation 0 0 0.001
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "floor marking"
+  field SFVec2f    size        1 0.08
+  field SFColor    color       0.98 0.78 0.0
+  field MFString   url         []
+  field SFVec2f    textureScale 1 1
+]
+{
+  %<
+    const u = fields.url.value;
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [ Shape {
+      appearance PBRAppearance {
+        %< if (u.length > 0) { >%
+        baseColor 1 1 1
+        baseColorMap ImageTexture { url [ "%<= u[0] >%" ] filtering 4 }
+        textureTransform TextureTransform { scale IS textureScale }
+        %< } else { >%
+        baseColor IS color
+        %< } >%
+        metalness 0 roughness 0.42
+      }
+      geometry Plane { size IS size }
+    } ]
+  }
+}

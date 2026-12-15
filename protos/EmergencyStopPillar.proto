@@ -1,0 +1,51 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Emergency stop pillar (yellow post with red mushroom head), placed at the
+# cell exits and conveyor openings.
+# template language: javascript
+
+PROTO EmergencyStopPillar [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "e-stop pillar"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %<= box(0, 0, 0.005, 0.2, 0.2, 0.01, 'DARK', 'baseColor 0.2 0.2 0.22 metalness 0.5 roughness 0.5') >%
+      %<= box(0, 0, 0.55, 0.08, 0.08, 1.1, 'YELLOW', 'baseColor 0.98 0.75 0.0 metalness 0.1 roughness 0.45') >%
+      %<= box(0, 0, 1.16, 0.11, 0.11, 0.12, 'YELLOW', '') >%
+      %<= cyl(0, 0, 1.24, 0.035, 0.04, '0 0 1 0', 'RED', 'baseColor 0.85 0.03 0.03 metalness 0 roughness 0.35') >%
+      %<= tex(0.056, 0, 1.13, FACE_PX, 0.1, 0.035, 'textures/label_estop.png', 0) >%
+    ]
+  }
+}

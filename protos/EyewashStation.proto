@@ -1,0 +1,70 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Free-standing emergency safety shower & eyewash station (ANSI Z358.1)
+# for Li-ion battery electrolyte safety: green pipework, overhead drench
+# shower with pull rod, stainless eyewash bowl, foot treadle and ISO sign.
+# Front faces +x. Origin at floor centre.
+# template language: javascript
+
+PROTO EyewashStation [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "eyewash station"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const GRN = 'baseColor 0.0 0.52 0.24 metalness 0.25 roughness 0.4';
+    const YEL = 'baseColor 0.98 0.78 0.0 metalness 0.1 roughness 0.4';
+    const SS  = 'baseColor 0.82 0.84 0.86 metalness 0.95 roughness 0.2';
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      # base flange & green vertical riser
+      %<= cyl(0, 0, 0.015, 0.16, 0.03, '0 0 1 0', 'BASE', 'baseColor 0.2 0.22 0.24 metalness 0.6 roughness 0.45') >%
+      %<= cyl(0, 0, 1.15, 0.024, 2.30, '0 0 1 0', 'PIPE', GRN) >%
+      # overhead shower arm, drench head & pull rod
+      %<= cyl(0.22, 0, 2.28, 0.020, 0.44, '0 1 0 1.5708', 'PIPE', '') >%
+      %<= cyl(0.42, 0, 2.18, 0.11, 0.08, '0 0 1 0', 'SHOWER', YEL) >%
+      %<= cyl(0.18, 0.12, 1.90, 0.006, 0.65, '0 0 1 0', 'SS', SS) >%
+      %<= box(0.18, 0.12, 1.55, 0.012, 0.14, 0.016, 'SHOWER', '') >%
+      # eyewash bowl, twin nozzles & hand paddle + foot treadle
+      %<= cyl(0.12, 0, 1.00, 0.016, 0.24, '0 1 0 1.5708', 'PIPE', '') >%
+      %<= cyl(0.26, 0, 1.04, 0.15, 0.08, '0 0 1 0', 'SS', '') >%
+      %< for (const y of [-0.06, 0.06]) { >%
+      %<= cyl(0.26, y, 1.09, 0.014, 0.04, '0 0 1 0', 'SHOWER', '') >%
+      %< } >%
+      %<= box(0.26, 0.16, 1.08, 0.014, 0.09, 0.09, 'SHOWER', '') >%
+      %<= box(0.16, 0, 0.12, 0.18, 0.14, 0.02, 'SHOWER', '') >%
+      # green backboard + ISO 7010 eyewash sign
+      %<= box(-0.04, 0, 1.55, 0.015, 0.56, 0.72, 'PIPE', '') >%
+      %<= tex(-0.031, 0, 1.55, FACE_PX, 0.50, 0.625, 'textures/sign_eyewash.png', 0) >%
+    ]
+  }
+}

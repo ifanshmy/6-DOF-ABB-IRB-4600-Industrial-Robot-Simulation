@@ -1,0 +1,118 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial/conveyor
+# Flat-belt module infeed conveyor: anodised aluminium side frames, rubber belt
+# with transverse ribs, head/tail drums, adjustable legs with cross braces,
+# UHMW-PE side guides, gear motor at the discharge end, hard stop with rubber
+# buffer and a retro-reflective photo-eye that detects a module at the stop.
+# Origin: floor level, centre of the conveyor. Material flows towards +x.
+# The belt motion is shown by shifting the belt texture: the supervisor
+# writes beltOffset (texture translation) every step, so the belt surface
+# moves at exactly the speed of the modules it carries.
+# template language: javascript
+
+PROTO BeltConveyor [
+  field SFVec3f    translation  0 0 0
+  field SFRotation rotation     0 0 1 0
+  field SFString   name         "belt conveyor"
+  field SFFloat    length       6.4            # belt length (m)
+  field SFFloat    beltWidth    0.45           # (m)
+  field SFFloat    height       0.85           # top of the belt above the floor (m)
+  field SFFloat    guideGap     0.40           # clear width between the side guides (m)
+  field SFVec2f    beltOffset   0 0            # texture translation, animated by the supervisor
+  field SFColor    sensorColor  0.9 0.1 0.05   # photo-eye LED
+]
+{
+  %<
+    const L = fields.length.value, W = fields.beltWidth.value, H = fields.height.value;
+    const G = fields.guideGap.value;
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, sx, sy, sz, a, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(a, ab) +
+      ' geometry Box { size ' + sx + ' ' + sy + ' ' + sz + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, a, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(a, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const ALU = 'baseColor 0.80 0.81 0.83 metalness 1 roughness 0.35';
+    const DARK = 'baseColor 0.12 0.12 0.13 metalness 0.2 roughness 0.6';
+    const fy = W / 2 + 0.025;              // side frame centre
+    const nLegs = Math.max(2, Math.round(L / 1.5) + 1);
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    model "flat belt conveyor"
+    children [
+      # ---- belt (textured top surface + body + return strand)
+      Pose {
+        translation 0 0 %<= H - 0.0004 >%
+        children [ Shape {
+          appearance PBRAppearance {
+            baseColorMap ImageTexture { url "textures/belt_rubber.png" filtering 4 }
+            metalness 0 roughness 0.85
+            textureTransform TextureTransform {
+              scale %<= L / 0.5 >% %<= W / 0.25 >%
+              translation IS beltOffset
+            }
+          }
+          geometry Plane { size %<= L >% %<= W >% }
+        } ]
+      }
+      %<= box(0, 0, H - 0.008, L, W, 0.014, 'BELT_BODY', 'baseColor 0.1 0.1 0.11 metalness 0 roughness 0.9') >%
+      %<= box(0, 0, H - 0.115, L, W, 0.006, 'BELT_BODY', '') >%
+      # ---- head / tail drums
+      %< for (const sx of [-1, 1]) { >%
+      %<= cyl(sx * L / 2, 0, H - 0.055, 0.054, W + 0.01, '1 0 0 1.5708', 'BELT_BODY', '') >%
+      %<= cyl(sx * L / 2, 0, H - 0.055, 0.03, W + 0.07, '1 0 0 1.5708', 'SHAFT', 'baseColor 0.6 0.6 0.62 metalness 1 roughness 0.3') >%
+      %< } >%
+      # ---- side frames (aluminium profiles with T-slot shadow lines)
+      %< for (const sy of [-1, 1]) { >%
+      %<= box(0, sy * fy, H - 0.05, L + 0.04, 0.05, 0.12, 'ALU', ALU) >%
+      %<= box(0, sy * (fy + 0.0251), H - 0.03, L + 0.04, 0.0004, 0.008, 'SLOT', 'baseColor 0.05 0.05 0.05 metalness 0 roughness 0.8') >%
+      %<= box(0, sy * (fy + 0.0251), H - 0.07, L + 0.04, 0.0004, 0.008, 'SLOT', '') >%
+      # side guides (UHMW-PE strip on brackets)
+      %<= box(0, sy * (G / 2 + 0.006), H + 0.035, L - 0.1, 0.012, 0.04, 'UHMW', 'baseColor 0.92 0.92 0.9 metalness 0 roughness 0.6') >%
+      %< for (let x = -L / 2 + 0.3; x <= L / 2 - 0.2; x += 1.0) { >%
+      %<= box(x, sy * (G / 2 + (fy - G / 2) / 2 + 0.012), H + 0.035, 0.03, fy - G / 2 + 0.01, 0.02, 'DARK', DARK) >%
+      %< } } >%
+      # ---- legs, feet and braces
+      %< for (let i = 0; i < nLegs; ++i) { const x = -L / 2 + 0.15 + i * (L - 0.3) / (nLegs - 1); >%
+      %< for (const sy of [-1, 1]) { >%
+      %<= box(x, sy * fy, (H - 0.11) / 2, 0.06, 0.06, H - 0.11, 'ALU', '') >%
+      %<= cyl(x, sy * fy, 0.01, 0.04, 0.02, '0 0 1 0', 'DARK', DARK) >%
+      %< } >%
+      %<= box(x, 0, 0.25, 0.04, 2 * fy, 0.04, 'ALU', '') >%
+      %<= box(x, 0, H - 0.14, 0.04, 2 * fy, 0.04, 'ALU', '') >%
+      %< } >%
+      # ---- gear motor at the discharge end (-y side)
+      %<= cyl(L / 2 - 0.0, -(fy + 0.09), H - 0.055, 0.06, 0.12, '1 0 0 1.5708', 'GEARBOX', 'baseColor 0.25 0.32 0.42 metalness 0.3 roughness 0.5') >%
+      %<= cyl(L / 2 - 0.0, -(fy + 0.09), H - 0.20, 0.055, 0.22, '0 0 1 0', 'MOTOR', 'baseColor 0.25 0.32 0.42 metalness 0.3 roughness 0.45') >%
+      %<= box(L / 2 - 0.0, -(fy + 0.09), H - 0.32, 0.09, 0.09, 0.03, 'DARK', '') >%
+      %<= box(L / 2 + 0.07, -(fy + 0.09), H - 0.18, 0.05, 0.07, 0.06, 'TERMBOX', 'baseColor 0.15 0.15 0.16 metalness 0.2 roughness 0.5') >%
+      # ---- hard stop at the discharge end with rubber buffer
+      %<= box(L / 2 + 0.035, 0, H + 0.06, 0.03, W - 0.02, 0.14, 'STOP', 'baseColor 0.95 0.7 0.0 metalness 0.2 roughness 0.5') >%
+      %<= box(L / 2 + 0.012, 0, H + 0.045, 0.016, 0.20, 0.05, 'DARK', '') >%
+      %< for (const sy of [-1, 1]) { >%
+      %<= box(L / 2 + 0.035, sy * (W / 2 - 0.02), H - 0.01, 0.03, 0.04, 0.12, 'STOP', '') >%
+      %< } >%
+      # ---- photo-eye (+y side) and reflector (-y side) 0.15 m before the stop
+      %<= box(L / 2 - 0.15, G / 2 + 0.05, H + 0.06, 0.03, 0.03, 0.05, 'SENSOR', 'baseColor 0.95 0.75 0.1 metalness 0 roughness 0.5') >%
+      Pose {
+        translation %<= L / 2 - 0.15 >% %<= G / 2 + 0.034 >% %<= H + 0.06 >%
+        rotation 1 0 0 1.5708
+        children [ Shape {
+          appearance PBRAppearance { baseColor 0.3 0 0 emissiveColor IS sensorColor metalness 0 roughness 0.3 }
+          geometry Cylinder { radius 0.006 height 0.002 }
+        } ]
+      }
+      %<= box(L / 2 - 0.15, -(G / 2 + 0.03), H + 0.06, 0.03, 0.006, 0.04, 'REFLECTOR', 'baseColor 0.8 0.1 0.1 metalness 0.5 roughness 0.2') >%
+    ]
+  }
+}

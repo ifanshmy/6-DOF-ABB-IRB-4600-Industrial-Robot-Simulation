@@ -1,0 +1,65 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Operator panel on a pedestal: 15" touch HMI (backlit), emergency stop
+# (red mushroom on yellow), start / stop / reset push buttons and key switch.
+# The operator stands on the +x side.
+# template language: javascript
+
+PROTO HMIPanel [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "HMI panel"
+  field MFString   screenUrl   "textures/hmi_screen.png"
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %<= box(0, 0, 0.01, 0.4, 0.4, 0.02, 'DARKGREY', 'baseColor 0.25 0.26 0.28 metalness 0.5 roughness 0.5') >%
+      %<= box(0, 0, 0.6, 0.1, 0.1, 1.16, 'RAL7035', 'baseColor 0.78 0.79 0.78 metalness 0.1 roughness 0.45') >%
+      Pose {
+        translation 0.02 0 1.28
+        rotation 0 1 0 -0.45
+        children [
+          %<= box(0, 0, 0, 0.1, 0.52, 0.38, 'RAL7035', '') >%
+          %<= box(0.0503, 0, 0.03, 0.0006, 0.43, 0.28, 'BEZEL', 'baseColor 0.05 0.05 0.05 metalness 0 roughness 0.3') >%
+          %<= tex(0.0512, 0, 0.03, FACE_PX, 0.40, 0.25, fields.screenUrl.value[0], 0.8) >%
+          %< [[-0.17, 'GREEN', '0 0.6 0.15'], [-0.09, 'REDB', '0.75 0.05 0.05'], [-0.01, 'BLUEB', '0.1 0.3 0.8']].forEach(b => { >%
+          %<= cyl(0.055, b[0], -0.145, 0.016, 0.012, '0 1 0 1.5708', b[1], 'baseColor ' + b[2] + ' metalness 0 roughness 0.3') >%
+          %< }); >%
+          %<= cyl(0.052, 0.16, -0.145, 0.038, 0.006, '0 1 0 1.5708', 'YELLOW', 'baseColor 0.98 0.78 0.0 metalness 0 roughness 0.5') >%
+          %<= cyl(0.07, 0.16, -0.145, 0.028, 0.03, '0 1 0 1.5708', 'ESTOP', 'baseColor 0.85 0.03 0.03 metalness 0 roughness 0.35') >%
+          %<= cyl(0.055, 0.08, -0.145, 0.012, 0.012, '0 1 0 1.5708', 'KEY', 'baseColor 0.7 0.7 0.72 metalness 1 roughness 0.3') >%
+        ]
+      }
+    ]
+  }
+}

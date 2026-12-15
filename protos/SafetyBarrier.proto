@@ -1,0 +1,57 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Polymer traffic barrier (pedestrian / forklift segregation): yellow posts
+# on base plates every <= 1.5 m with two black rails at 0.45 m and 1.0 m.
+# Runs from x = 0 to x = length.
+# template language: javascript
+
+PROTO SafetyBarrier [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "safety barrier"
+  field SFFloat    length      3.0
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const L = fields.length.value;
+    const n = Math.max(1, Math.ceil(L / 1.5));
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (let i = 0; i <= n; ++i) { const x = i * L / n; >%
+      %<= cyl(x, 0, 0.55, 0.065, 1.1, '0 0 1 0', 'POST', 'baseColor 0.98 0.76 0.0 metalness 0 roughness 0.35') >%
+      %<= box(x, 0, 0.008, 0.22, 0.22, 0.016, 'FOOT', 'baseColor 0.1 0.1 0.1 metalness 0.3 roughness 0.6') >%
+      %< } >%
+      %< for (const z of [0.45, 1.0]) { >%
+      %<= cyl(L / 2, 0, z, 0.045, L, '0 1 0 1.5708', 'RAIL', 'baseColor 0.1 0.1 0.1 metalness 0 roughness 0.4') >%
+      %< } >%
+    ]
+  }
+}

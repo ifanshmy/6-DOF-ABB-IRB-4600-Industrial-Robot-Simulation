@@ -1,0 +1,94 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial/gripper
+# Vacuum end effector for battery modules, mounted in the IRB 4600 handSlot.
+# ISO 9409 adapter plate, automatic tool changer, aluminium profile frame,
+# 6 spring-loaded bellows suction cups (4 on the module end plates, 2 on the
+# CSC cover), vacuum ejector with silencer, vacuum switch with display,
+# hoses and a status LED ring (green = vacuum OK).
+# Frame: z = tool direction (out of the flange), x = module length direction.
+# TCP = suction cup face centre, 0.240 m from the flange along +z.
+# Mass 11.5 kg.
+# template language: javascript
+
+PROTO ModuleVacuumGripper [
+  field SFString name       "vacuum gripper"
+  field SFColor  statusLed  0.05 0.05 0.05     # set by the controller
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 24 } } ] }';
+    const cups = [[-0.27, -0.10], [-0.27, 0.10], [0.27, -0.10], [0.27, 0.10], [-0.12, 0], [0.12, 0]];
+  >%
+  Solid {
+    name IS name
+    model "vacuum gripper VG-M590"
+    children [
+      # adapter plate + tool changer
+      %<= cyl(0, 0, 0.010, 0.100, 0.020, '0 0 1 0', 'ADAPTER', 'baseColor 0.15 0.15 0.16 metalness 0.6 roughness 0.4') >%
+      %<= cyl(0, 0, 0.050, 0.085, 0.060, '0 0 1 0', 'CHANGER', 'baseColor 0.75 0.77 0.8 metalness 1 roughness 0.25') >%
+      %<= cyl(0, 0, 0.078, 0.090, 0.006, '0 0 1 0', 'ADAPTER', '') >%
+      %< for (const a of [0, 1.5708, 3.1416, 4.7124]) { >%
+      %<= cyl(0.088 * Math.cos(a), 0.088 * Math.sin(a), 0.05, 0.008, 0.03, '0 0 1 0', 'FITTING', 'baseColor 0.85 0.7 0.3 metalness 1 roughness 0.3') >%
+      %< } >%
+      # status LED ring
+      Pose {
+        translation 0 0 0.0835
+        children [ Shape {
+          appearance PBRAppearance { baseColor 0.1 0.1 0.1 emissiveColor IS statusLed emissiveIntensity 3 metalness 0 roughness 0.3 }
+          geometry Cylinder { radius 0.092 height 0.006 subdivision 32 }
+        } ]
+      }
+      # mounting block and frame
+      %<= box(0, 0, 0.105, 0.16, 0.16, 0.04, 'FRAME', 'baseColor 0.80 0.81 0.83 metalness 1 roughness 0.35') >%
+      %<= box(0, 0, 0.150, 0.62, 0.08, 0.05, 'FRAME', '') >%
+      %<= box(0, 0.0401, 0.150, 0.62, 0.0004, 0.008, 'SLOT', 'baseColor 0.05 0.05 0.05 metalness 0 roughness 0.8') >%
+      %<= box(0, -0.0401, 0.150, 0.62, 0.0004, 0.008, 'SLOT', '') >%
+      %< for (const x of [-0.27, 0.27]) { >%
+      %<= box(x, 0, 0.150, 0.06, 0.26, 0.04, 'FRAME', '') >%
+      %< } >%
+      # suction cups: guide sleeve, spring plunger, bellows, lip
+      %< for (const c of cups) { >%
+      %<= cyl(c[0], c[1], 0.180, 0.014, 0.020, '0 0 1 0', 'SLEEVE', 'baseColor 0.2 0.2 0.22 metalness 0.6 roughness 0.4') >%
+      %<= cyl(c[0], c[1], 0.200, 0.007, 0.024, '0 0 1 0', 'PLUNGER', 'baseColor 0.85 0.86 0.88 metalness 1 roughness 0.2') >%
+      %<= cyl(c[0], c[1], 0.218, 0.020, 0.008, '0 0 1 0', 'BELLOWS', 'baseColor 0.08 0.2 0.55 metalness 0 roughness 0.7') >%
+      %<= cyl(c[0], c[1], 0.226, 0.024, 0.008, '0 0 1 0', 'BELLOWS', '') >%
+      %<= cyl(c[0], c[1], 0.235, 0.030, 0.010, '0 0 1 0', 'LIP', 'baseColor 0.06 0.06 0.07 metalness 0 roughness 0.9') >%
+      %< } >%
+      # vacuum ejector, silencer and vacuum switch with display
+      %<= box(0.10, 0.075, 0.125, 0.10, 0.05, 0.05, 'EJECTOR', 'baseColor 0.6 0.62 0.66 metalness 0.5 roughness 0.4') >%
+      %<= cyl(0.17, 0.075, 0.125, 0.016, 0.05, '0 1 0 1.5708', 'SILENCER', 'baseColor 0.05 0.05 0.05 metalness 0 roughness 0.9') >%
+      %<= box(-0.08, 0.072, 0.125, 0.04, 0.03, 0.04, 'EJECTOR', '') >%
+      Pose {
+        translation -0.08 0.0875 0.125
+        children [ Shape {
+          appearance PBRAppearance { baseColor 0 0.2 0.05 emissiveColor IS statusLed metalness 0 roughness 0.2 }
+          geometry Box { size 0.026 0.001 0.014 }
+        } ]
+      }
+      # blue vacuum hoses along the frame
+      %< for (const c of cups) { >%
+      Pose {
+        translation %<= (c[0] + 0.10) / 2 >% %<= (c[1] + 0.06) / 2 >% 0.172
+        rotation 0 0 1 %<= Math.atan2(c[1] - 0.06, c[0] - 0.10) >%
+        children [ Pose { rotation 0 1 0 1.5708 children [ Shape {
+          appearance %<= app('HOSE', 'baseColor 0.1 0.35 0.85 metalness 0 roughness 0.5') >%
+          geometry Cylinder { radius 0.005 height %<= Math.hypot(c[0] - 0.10, c[1] - 0.06) >% subdivision 10 }
+        } ] } ]
+      }
+      %< } >%
+    ]
+  }
+}

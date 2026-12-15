@@ -1,0 +1,127 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial/battery
+# EV battery pack housing (lower tray) with 4 module slots (2 x 2), sitting on
+# a conveyor fixture pallet. Extruded aluminium frame with cross members,
+# brazed cooling plate floor with thermal gap-filler pads, bolt flange for
+# the lid, vehicle mounting brackets, battery junction box (BJB) compartment,
+# HV connector and coolant ports.
+# Origin: bottom of the housing floor at the centre of the slot grid.
+#   slot centres: x = +-0.325, y = +-0.2075, seat height z = 0.025
+#   slot size 610 x 375 mm (10 mm clearance around a 590 x 355 mm module)
+# The pallet is below the origin (z = -0.06 .. 0), its runners ride on the
+# two chain strands at y = +-0.40.
+# template language: javascript
+
+PROTO BatteryPackOnPallet [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "battery pack"
+  field SFColor    frameColor  0.62 0.64 0.67
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const AL = 'baseColor IS frameColor metalness 0.9 roughness 0.4';
+    const box = (x, y, z, sx, sy, sz, a, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(a, ab) +
+      ' geometry Box { size ' + sx + ' ' + sy + ' ' + sz + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, a, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(a, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 16 } } ] }';
+    const WALL_H = 0.15;
+    const x0 = -0.67, x1 = 0.87;           // outer length incl. BJB compartment
+    const yW = 0.435;                       // outer half width
+    const PAL = 'baseColor 0.55 0.57 0.6 metalness 0.8 roughness 0.5';
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    model "HV battery pack PK-4S-M590"
+    children [
+      # ===================== fixture pallet =====================
+      %<= box(0.10, 0, -0.015, 1.70, 1.05, 0.03, 'PALLET', PAL) >%
+      %<= box(0.10, -0.40, -0.045, 1.70, 0.07, 0.03, 'RUNNER', 'baseColor 0.85 0.85 0.82 metalness 0 roughness 0.7') >%
+      %<= box(0.10, 0.40, -0.045, 1.70, 0.07, 0.03, 'RUNNER', '') >%
+      %< for (const x of [-0.75, 0.95]) { for (const y of [-0.525, 0.525]) { >%
+      %<= box(x, y, -0.015, 0.06, 0.06, 0.034, 'BUMPER', 'baseColor 0.08 0.08 0.08 metalness 0 roughness 0.9') >%
+      %< } } >%
+      # RFID data carrier and pallet ID plate
+      %<= box(0.85, 0.5255, -0.015, 0.08, 0.002, 0.02, 'RFID', 'baseColor 0.1 0.1 0.12 metalness 0 roughness 0.4') >%
+      %<= box(-0.55, 0.5255, -0.015, 0.12, 0.001, 0.02, 'IDPLATE', 'baseColor 0.95 0.8 0.0 metalness 0 roughness 0.5') >%
+      # locating pins under the housing corners
+      %< for (const x of [-0.6, 0.8]) { for (const y of [-0.37, 0.37]) { >%
+      %<= cyl(x, y, 0.004, 0.012, 0.008, '0 0 1 0', 'PIN', 'baseColor 0.3 0.3 0.32 metalness 1 roughness 0.3') >%
+      %< } } >%
+
+      # ===================== housing =====================
+      # cooling plate floor
+      %<= box((x0 + x1) / 2, 0, 0.0125, x1 - x0, 2 * yW, 0.025, 'AL_FRAME', AL) >%
+      # thermal gap-filler pads in the 4 slots (grey)
+      %< for (const x of [-0.325, 0.325]) { for (const y of [-0.2075, 0.2075]) { >%
+      %<= box(x, y, 0.0245, 0.58, 0.34, 0.0012, 'GAPPAD', 'baseColor 0.42 0.45 0.48 metalness 0 roughness 0.9') >%
+      %< } } >%
+      # long side walls
+      %< for (const sy of [-1, 1]) { >%
+      %<= box((x0 + x1) / 2, sy * (yW - 0.02), WALL_H / 2, x1 - x0, 0.04, WALL_H, 'AL_FRAME', '') >%
+      # lid flange (outward lip) and bolt holes
+      %<= box((x0 + x1) / 2, sy * (yW + 0.012), WALL_H - 0.004, x1 - x0, 0.024, 0.008, 'AL_FRAME', '') >%
+      %< for (let x = x0 + 0.06; x < x1 - 0.03; x += 0.12) { >%
+      %<= cyl(x, sy * (yW + 0.012), WALL_H + 0.0002, 0.0045, 0.0004, '0 0 1 0', 'HOLE', 'baseColor 0.05 0.05 0.05 metalness 0 roughness 0.8') >%
+      %< } >%
+      # vehicle mounting brackets
+      %< for (const x of [-0.55, -0.15, 0.25, 0.65]) { >%
+      %<= box(x, sy * (yW + 0.03), 0.06, 0.09, 0.06, 0.10, 'BRACKET', 'baseColor 0.2 0.21 0.23 metalness 0.6 roughness 0.45') >%
+      %<= cyl(x, sy * (yW + 0.03), 0.1102, 0.011, 0.0004, '0 0 1 0', 'HOLE', '') >%
+      %< } } >%
+      # end walls and BJB divider
+      %<= box(x0 + 0.02, 0, WALL_H / 2, 0.04, 2 * yW, WALL_H, 'AL_FRAME', '') >%
+      %<= box(x1 - 0.02, 0, WALL_H / 2, 0.04, 2 * yW, WALL_H, 'AL_FRAME', '') >%
+      %<= box(0.65, 0, WALL_H / 2, 0.04, 2 * yW - 0.08, WALL_H, 'AL_FRAME', '') >%
+      %< for (const sx of [-1, 1]) { >%
+      %<= box(sx > 0 ? x1 + 0.012 : x0 - 0.012, 0, WALL_H - 0.004, 0.024, 2 * yW + 0.048, 0.008, 'AL_FRAME', '') >%
+      %< } >%
+      # cross members (module separators)
+      %<= box(0, 0, WALL_H / 2, 1.22, 0.04, WALL_H, 'AL_FRAME', '') >%
+      %<= box(0, 0, WALL_H / 2, 0.04, 2 * yW - 0.08, WALL_H, 'AL_FRAME', '') >%
+      # module fixing bushings (M8) on the cross members
+      %< for (const x of [-0.6075, -0.0425, 0.0425, 0.6075]) { for (const y of [-0.0, -0.36, 0.36]) { >%
+      %<= cyl(x, y, WALL_H + 0.0002, 0.006, 0.0004, '0 0 1 0', 'HOLE', '') >%
+      %< } } >%
+      # ---------- battery junction box (BJB) compartment, x = 0.67 .. 0.85
+      %<= box(0.76, 0.0, 0.07, 0.13, 0.32, 0.09, 'BJB', 'baseColor 0.1 0.1 0.11 metalness 0 roughness 0.6') >%
+      %<= box(0.76, -0.27, 0.06, 0.10, 0.12, 0.07, 'CONTACTOR', 'baseColor 0.55 0.56 0.58 metalness 0.2 roughness 0.5') >%
+      %<= box(0.76, 0.27, 0.06, 0.10, 0.12, 0.07, 'CONTACTOR', '') >%
+      %<= box(0.76, 0.0, 0.1175, 0.10, 0.20, 0.005, 'HV_ORANGE', 'baseColor 1 0.42 0 metalness 0 roughness 0.45') >%
+      # orange HV cables from the BJB to the module slots
+      %< for (const y of [-0.12, 0.12]) { >%
+      %<= cyl(0.665, y, 0.12, 0.012, 0.09, '0 1 0 1.5708', 'HV_ORANGE', '') >%
+      %< } >%
+      # HV connector and coolant ports on the outside of the +x end wall
+      %<= box(x1 + 0.03, 0.0, 0.085, 0.06, 0.16, 0.08, 'HV_ORANGE', '') >%
+      %<= box(x1 + 0.062, 0.0, 0.085, 0.004, 0.12, 0.05, 'BJB', '') >%
+      %<= cyl(x1 + 0.03, -0.30, 0.06, 0.016, 0.06, '0 1 0 1.5708', 'PORT', 'baseColor 0.75 0.76 0.78 metalness 1 roughness 0.3') >%
+      %<= cyl(x1 + 0.03, 0.30, 0.06, 0.016, 0.06, '0 1 0 1.5708', 'PORT', '') >%
+      %<= cyl(x1 + 0.062, -0.30, 0.06, 0.019, 0.008, '0 1 0 1.5708', 'CAP_BLUE', 'baseColor 0.05 0.25 0.8 metalness 0 roughness 0.5') >%
+      %<= cyl(x1 + 0.062, 0.30, 0.06, 0.019, 0.008, '0 1 0 1.5708', 'CAP_RED', 'baseColor 0.8 0.08 0.08 metalness 0 roughness 0.5') >%
+      # vent valve (pressure equalisation) on the -x end wall
+      %<= cyl(x0 - 0.008, 0.25, 0.08, 0.022, 0.016, '0 1 0 1.5708', 'BJB', '') >%
+      # pack label and HV warning on the +y wall (faces the robot / operator side)
+      Pose {
+        translation 0.03 %<= yW + 0.0003 >% 0.075
+        rotation 0 0.7071068 0.7071068 3.1415927
+        children [ Shape {
+          appearance PBRAppearance { baseColorMap ImageTexture { url "textures/pack_label.png" filtering 4 } metalness 0 roughness 0.6 }
+          geometry Plane { size 0.25 0.10 }
+        } ]
+      }
+    ]
+  }
+}

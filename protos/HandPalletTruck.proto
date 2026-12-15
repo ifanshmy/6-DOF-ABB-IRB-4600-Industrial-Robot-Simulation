@@ -1,0 +1,63 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Manual hand pallet truck (pallet jack), 2.5 t: red steel forks with load
+# rollers, hydraulic pump unit, polyurethane steer wheels and tiller handle.
+# Forks point towards +x. Origin at floor below the pump.
+# template language: javascript
+
+PROTO HandPalletTruck [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "hand pallet truck"
+  field SFFloat    handleAngle 0.35
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const RED = 'baseColor 0.75 0.08 0.06 metalness 0.3 roughness 0.45';
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %< for (const y of [-0.27, 0.27]) { >%
+      %<= box(0.62, y, 0.065, 1.15, 0.16, 0.05, 'FORK', RED) >%
+      %<= cyl(1.12, y, 0.04, 0.04, 0.10, '1 0 0 1.5708', 'ROLLER', 'baseColor 0.9 0.8 0.2 metalness 0 roughness 0.5') >%
+      %< } >%
+      %<= box(0.06, 0, 0.12, 0.14, 0.70, 0.12, 'FORK', '') >%
+      %<= cyl(0.0, 0, 0.30, 0.06, 0.30, '0 0 1 0', 'PUMP', RED) >%
+      %<= cyl(0.0, 0, 0.46, 0.03, 0.04, '0 0 1 0', 'CHROME', 'baseColor 0.85 0.86 0.88 metalness 1 roughness 0.2') >%
+      %< for (const y of [-0.08, 0.08]) { >%
+      %<= cyl(-0.06, y, 0.09, 0.09, 0.05, '1 0 0 1.5708', 'WHEEL', 'baseColor 0.85 0.6 0.1 metalness 0 roughness 0.6') >%
+      %< } >%
+      Pose { translation 0 0 0.46 rotation 0 1 0 %<= -fields.handleAngle.value >% children [
+        Pose { translation 0 0 0.55 children [ Shape { appearance %<= app('HANDLE', RED) >% geometry Cylinder { radius 0.02 height 1.1 } } ] }
+        Pose { translation 0 0 1.12 rotation 1 0 0 1.5708 children [ Shape { appearance %<= app('GRIP', 'baseColor 0.05 0.05 0.05 metalness 0 roughness 0.8') >% geometry Cylinder { radius 0.022 height 0.36 } } ] }
+      ] }
+    ]
+  }
+}

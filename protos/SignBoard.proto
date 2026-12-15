@@ -1,0 +1,91 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Safety / information sign on a backing plate. The printed face looks
+# towards +x. mount: "post" (two posts to the floor), "wall" (flat),
+# "fence" (four clamps that grip the fence mesh 0.026 m behind the origin),
+# "gantry" (free-standing steel frame: two posts and a top beam) or "hang"
+# (two chains up to hangLength). Origin: floor point below the sign centre
+# for "post" and "gantry", sign centre otherwise.
+# template language: javascript
+
+PROTO SignBoard [
+  field SFVec3f    translation  0 0 0
+  field SFRotation rotation     0 0 1 0
+  field SFString   name         "sign"
+  field MFString   url          "textures/sign_danger_robot.png"
+  field SFVec2f    size         0.4 0.5
+  field SFString{"post", "wall", "fence", "gantry", "hang"} mount "wall"
+  field SFFloat    centerHeight 1.6        # used by "post" and "gantry"
+  field SFFloat    hangLength   2.0        # used by "hang"
+  field SFBool     doubleSided  FALSE
+  field SFFloat    glow         0.0        # emissive intensity (backlit signs)
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const w = fields.size.value.x, h = fields.size.value.y;
+    const m = fields.mount.value;
+    const zc = (m === 'post' || m === 'gantry') ? fields.centerHeight.value : 0;
+    const url = fields.url.value[0];
+    const g = fields.glow.value;
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      %<= box(-0.006, 0, zc, 0.01, w + 0.02, h + 0.02, 'BACK', 'baseColor 0.75 0.76 0.78 metalness 0.8 roughness 0.4') >%
+      %<= tex(0.0005, 0, zc, FACE_PX, w, h, url, g) >%
+      %< if (fields.doubleSided.value) { >%
+      %<= tex(-0.0115, 0, zc, FACE_NX, w, h, url, g) >%
+      %< } >%
+      %< if (m === 'post') { for (const s of [-1, 1]) { >%
+      %<= box(-0.03, s * (w / 2 - 0.05), (zc - h / 2) / 2 + 0.05, 0.04, 0.04, zc - h / 2 + 0.1, 'POST', 'baseColor 0.3 0.31 0.33 metalness 0.8 roughness 0.4') >%
+      %<= box(-0.03, s * (w / 2 - 0.05), 0.005, 0.16, 0.16, 0.01, 'POST', '') >%
+      %< } } >%
+      %< if (m === 'fence') { for (const sy of [-1, 1]) { for (const sz of [-1, 1]) { >%
+      %<= box(-0.019, sy * (w / 2 - 0.03), zc + sz * (h / 2 - 0.03), 0.016, 0.03, 0.03, 'CLAMP', 'baseColor 0.08 0.08 0.08 metalness 0.4 roughness 0.5') >%
+      %< } } } >%
+      %< if (m === 'gantry') { const pt = zc + h / 2 + 0.16; for (const s of [-1, 1]) { >%
+      %<= box(-0.06, s * (w / 2 + 0.10), pt / 2, 0.12, 0.12, pt, 'GANTRY', 'baseColor 0.14 0.28 0.48 metalness 0.35 roughness 0.42') >%
+      %<= box(-0.06, s * (w / 2 + 0.10), 0.015, 0.36, 0.36, 0.03, 'FOOTPLATE', 'baseColor 0.25 0.26 0.28 metalness 0.75 roughness 0.4') >%
+      Pose { translation -0.06 %<= s * (w / 2 + 0.10) >% 0.35 children [ Shape {
+        appearance %<= defined['G_GUARD'] ? 'USE G_GUARD' : (defined['G_GUARD'] = true, 'DEF G_GUARD PBRAppearance { baseColorMap ImageTexture { url [ "textures/hazard_stripes.png" ] filtering 4 } metalness 0.1 roughness 0.45 textureTransform TextureTransform { scale 1 2 } }') >%
+        geometry Box { size 0.16 0.16 0.65 } } ] }
+      %< for (const z of [zc - h / 2 + 0.1, zc + h / 2 - 0.1]) { >%
+      %<= box(-0.03, s * (w / 2 + 0.03), z, 0.05, 0.14, 0.06, 'GANTRY', '') >%
+      %< } } >%
+      %<= box(-0.06, 0, zc + h / 2 + 0.12, 0.12, w + 0.32, 0.10, 'GANTRY', '') >%
+      %<= box(-0.06, 0, zc + h / 2 + 0.34, 0.10, w + 0.32, 0.06, 'GANTRY', '') >%
+      %< for (let y = -w / 2; y <= w / 2 + 0.01; y += w / 6) { >%
+      %<= box(-0.06, y, zc + h / 2 + 0.23, 0.06, 0.05, 0.20, 'GANTRY', '') >%
+      %< } } >%
+      %< if (m === 'hang') { for (const s of [-1, 1]) { >%
+      %<= cyl(-0.006, s * (w / 2 - 0.06), h / 2 + fields.hangLength.value / 2, 0.004, fields.hangLength.value, '0 0 1 0', 'CHAIN', 'baseColor 0.5 0.5 0.52 metalness 1 roughness 0.4') >%
+      %< } } >%
+    ]
+  }
+}

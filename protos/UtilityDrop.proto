@@ -1,0 +1,65 @@
+#VRML_SIM R2025a utf8
+# license: Apache License 2.0
+# tags: static
+# keywords: industrial
+# Overhead utility drop column bringing power cable ladder and compressed-air
+# drop line (with shutoff valve and FRL unit) from the roof truss down to a
+# control cabinet. Origin at floor, faces +x.
+# template language: javascript
+
+PROTO UtilityDrop [
+  field SFVec3f    translation 0 0 0
+  field SFRotation rotation    0 0 1 0
+  field SFString   name        "utility drop"
+  field SFFloat    height      7.6
+]
+{
+  %<
+    const defined = {};
+    function app(name, body) {
+      if (defined[name]) return 'USE ' + name;
+      defined[name] = true;
+      return 'DEF ' + name + ' PBRAppearance { ' + body + ' }';
+    }
+    const box = (x, y, z, a, b, c, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Box { size ' + a + ' ' + b + ' ' + c + ' } } ] }';
+    const cyl = (x, y, z, r, h, rot, n, ab) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance ' + app(n, ab) +
+      ' geometry Cylinder { radius ' + r + ' height ' + h + ' subdivision 20 } } ] }';
+    const tex = (x, y, z, rot, w, h, url, emissive) =>
+      'Pose { translation ' + x + ' ' + y + ' ' + z + ' rotation ' + rot + ' children [ Shape { appearance PBRAppearance { baseColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } ' +
+      (emissive ? 'emissiveColorMap ImageTexture { url [ "' + url + '" ] filtering 4 } emissiveIntensity ' + emissive + ' ' : '') +
+      'metalness 0 roughness 0.55 } geometry Plane { size ' + w + ' ' + h + ' } } ] }';
+    // Plane orientations: face towards +x / -x / +y / -y with the image upright
+    const FACE_PX = '0.5773503 0.5773503 0.5773503 2.0943951';
+    const FACE_NX = '0.5773503 -0.5773503 -0.5773503 2.0943951';
+    const FACE_PY = '0 0.7071068 0.7071068 3.1415927';
+    const FACE_NY = '1 0 0 1.5707963';
+
+    const H = fields.height.value;
+    const GALV = 'baseColor 0.68 0.70 0.73 metalness 0.8 roughness 0.35';
+  >%
+  Solid {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    children [
+      # galvanized cable ladder rails & rungs
+      %< for (const y of [-0.14, 0.14]) { >%
+      %<= box(0, y, H / 2, 0.05, 0.025, H, 'TRAY', GALV) >%
+      %< } for (let z = 0.4; z < H; z += 0.35) { >%
+      %<= box(0, 0, z, 0.02, 0.28, 0.02, 'TRAY', '') >%
+      %< } >%
+      # heavy black power feeder cables inside ladder
+      %< for (const y of [-0.07, 0.0, 0.07]) { >%
+      %<= cyl(0.01, y, H / 2, 0.016, H, '0 0 1 0', 'CBL', 'baseColor 0.06 0.06 0.07 metalness 0.1 roughness 0.7') >%
+      %< } >%
+      # blue compressed air drop pipe + yellow shutoff valve + FRL unit
+      %<= cyl(0, 0.28, H / 2 + 0.5, 0.024, H - 1.0, '0 0 1 0', 'AIR', 'baseColor 0.06 0.42 0.82 metalness 0.4 roughness 0.35') >%
+      %<= box(0.04, 0.28, 1.55, 0.08, 0.025, 0.025, 'VALVE', 'baseColor 0.98 0.78 0.0 metalness 0.1 roughness 0.4') >%
+      %<= box(0.03, 0.28, 1.25, 0.09, 0.14, 0.16, 'FRL', 'baseColor 0.22 0.24 0.26 metalness 0.5 roughness 0.4') >%
+      %<= cyl(0.03, 0.25, 1.12, 0.026, 0.10, '0 0 1 0', 'BOWL', 'baseColor 0.7 0.78 0.85 transparency 0.45 metalness 0 roughness 0.15') >%
+    ]
+  }
+}
