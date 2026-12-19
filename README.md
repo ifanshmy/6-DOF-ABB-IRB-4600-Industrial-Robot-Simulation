@@ -251,8 +251,7 @@ The robot model comes from Webots. The other 31 station models and all the signs
 ## References
 
 1. M. W. Spong, S. Hutchinson, M. Vidyasagar, *Robot Modeling and Control*, 2nd ed., Wiley, 2020.
-2. ABB Robotics, [IRB 4600 data sheet](https://library.e.abb.com/public/e8aea76a73a738e1c1257b130057a58c/ROB0109EN_F%20LR.pdf).
-3. ABB Robotics, [IRB 4600 product specification, 3HAC080366](https://library.e.abb.com/public/b3ef096c0ce74d2382eb2ddeadae17c1/3HAC080366%20PS%20IRB%204600%20on%20OmniCore-en.pdf).
-4. Cyberbotics, [Webots documentation](https://cyberbotics.com/doc/guide/index).
+2. ABB Robotics, [IRB 4600 data sheet, ROB0109EN_F, 2010](https://library.e.abb.com/public/e8aea76a73a738e1c1257b130057a58c/ROB0109EN_F%20LR.pdf).
+3. Cyberbotics, [Webots documentation](https://cyberbotics.com/doc/guide/index).
 
 <p align="center"><sub>Group 5, KKMM4833 Manufacturing Automation</sub></p>
