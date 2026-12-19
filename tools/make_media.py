@@ -161,25 +161,6 @@ def station_stills():
         im.save(os.path.join(OUT, 'station_%s.jpg' % name), quality=90, optimize=True)
 
 
-def banner(cam, t):
-    tmp = os.path.join(TMP, 'banner.png')
-    ff('-ss', str(t), '-i', take(cam), '-frames:v', '1', tmp)
-    shot = Image.open(tmp).convert('RGB').crop((400, 215, 1680, 935))
-    im = Image.new('RGB', (1920, 720), NAVY)
-    mask = Image.new('L', (shot.width, 1))
-    for x in range(shot.width):
-        mask.putpixel((x, 0), min(255, max(0, int((x - 20) * 255 / 130))))
-    im.paste(shot, (640, 0), mask.resize(shot.size))
-    d = ImageDraw.Draw(im)
-    d.rectangle([80, 170, 90, 548], fill=ORANGE)
-    d.text((125, 160), 'KKMM4833 MANUFACTURING AUTOMATION  |  GROUP 5', font=font(20), fill=GREY)
-    d.text((122, 214), 'EV Battery', font=font(74), fill=WHITE)
-    d.text((122, 304), 'Module Loading', font=font(74), fill=WHITE)
-    d.text((125, 430), '6-DOF ABB IRB 4600 robot cell', font=font(34, False), fill=ORANGE)
-    d.text((125, 494), 'Webots simulation, our own kinematics in MATLAB', font=font(23, False), fill=GREY)
-    im.save(os.path.join(OUT, 'banner.jpg'), quality=92, optimize=True)
-
-
 if __name__ == '__main__':
     film()
     web_copy('film', 1200)
@@ -191,7 +172,6 @@ if __name__ == '__main__':
     loop(take(2), 'loop_pick.webp', 7, 13.5, 1.5, 640)
     loop(take(3), 'loop_place.webp', 16, 23, 1.5, 640)
     loop(take(4), 'loop_tool.webp', 23, 35, 2.5, 640)
-    banner(1, 14.5)
     station_stills()
     for cam, t, name in [(5, 6, 'step1_arrive.jpg'), (2, 10, 'step2_pick.jpg'), (5, 15.2, 'step3_transfer.jpg'),
                          (3, 20, 'step4_place.jpg'), (3, 58, 'step5_full.jpg'), (1, 69, 'step6_leave.jpg')]:

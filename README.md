@@ -1,13 +1,6 @@
 <p align="center"><img src="docs/media/banner.jpg" alt="EV Battery Module Loading with a 6-DOF ABB IRB 4600" width="100%"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Webots-R2025a-0e1b2c?style=flat-square" alt="Webots R2025a">
-  <img src="https://img.shields.io/badge/MATLAB-R2026b-ff6e14?style=flat-square" alt="MATLAB R2026b">
-  <img src="https://img.shields.io/badge/Robot-ABB%20IRB%204600--40%2F2.55-0e1b2c?style=flat-square" alt="ABB IRB 4600-40/2.55">
-  <img src="https://img.shields.io/badge/Course-KKMM4833-ff6e14?style=flat-square" alt="KKMM4833">
-</p>
-
-<p align="center">
   <a href="#video">Video</a> &nbsp;|&nbsp;
   <a href="#process">Process</a> &nbsp;|&nbsp;
   <a href="#system">System</a> &nbsp;|&nbsp;
@@ -20,7 +13,7 @@
 
 An EV battery pack is built from heavy modules. This project simulates one station of that line: an ABB IRB 4600 picks four 26 kg modules from a conveyor and loads them into a pack housing. The robot moves with forward and inverse kinematics that we derived and coded in MATLAB, not with a built-in solver.
 
-<p align="center"><img src="docs/media/results.svg" alt="4 of 4 modules placed, 13.7 s robot cycle, 0.29 mm placement error, 0.0004 mm model error, 37.5 kg payload" width="100%"></p>
+<p align="center"><img src="docs/media/results.jpg" alt="4 of 4 modules placed, 13.7 s robot cycle, 0.29 mm placement error, 0.0004 mm model error, 37.5 kg payload" width="100%"></p>
 
 ## Video
 
@@ -57,7 +50,7 @@ An EV battery pack is built from heavy modules. This project simulates one stati
 
 ## System
 
-<p align="center"><img src="docs/media/system.svg" alt="Parameters feed the kinematics and motion planner, which drive both the offline analysis and the Webots controller" width="100%"></p>
+<p align="center"><img src="docs/media/system.jpg" alt="Parameters feed the kinematics and motion planner, which drive both the offline analysis and the Webots controller" width="100%"></p>
 
 The analysis and the controller call the same MATLAB functions, so the maths below is the maths that moves the robot.
 

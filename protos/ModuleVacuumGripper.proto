@@ -36,7 +36,8 @@ PROTO ModuleVacuumGripper [
     name IS name
     model "vacuum gripper VG-M590"
     children [
-      # adapter plate + tool changer
+      # spacer that closes the gap to the robot flange, adapter plate, tool changer
+      %<= cyl(0, 0, -0.025, 0.045, 0.052, '0 0 1 0', 'CHANGER', 'baseColor 0.75 0.77 0.8 metalness 1 roughness 0.25') >%
       %<= cyl(0, 0, 0.010, 0.100, 0.020, '0 0 1 0', 'ADAPTER', 'baseColor 0.15 0.15 0.16 metalness 0.6 roughness 0.4') >%
       %<= cyl(0, 0, 0.050, 0.085, 0.060, '0 0 1 0', 'CHANGER', 'baseColor 0.75 0.77 0.8 metalness 1 roughness 0.25') >%
       %<= cyl(0, 0, 0.078, 0.090, 0.006, '0 0 1 0', 'ADAPTER', '') >%
