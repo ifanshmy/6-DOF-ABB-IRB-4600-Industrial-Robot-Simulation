@@ -133,6 +133,14 @@ def loop(src, dst, t0, t1, speed, width, fps=15, q=72):
        '-c:v', 'libwebp_anim', '-loop', '0', '-q:v', str(q), '-compression_level', '5', os.path.join(OUT, dst))
 
 
+def web_copy(name, kbps):
+    """Two-pass copy below 10 MB, the limit for GitHub's built-in player."""
+    src, log = os.path.join(OUT, name + '.mp4'), os.path.join(TMP, name)
+    for n, dst in (('1', ['-f', 'null', os.devnull]), ('2', ['-movflags', '+faststart', os.path.join(OUT, name + '_web.mp4')])):
+        ff('-i', src, '-c:v', 'libx264', '-preset', 'veryslow', '-b:v', '%dk' % kbps, '-pass', n, '-passlogfile', log,
+           '-pix_fmt', 'yuv420p', '-an', *dst)
+
+
 def still(cam, t, name, size=(1920, 1080)):
     tmp = os.path.join(TMP, 'still.png')
     ff('-ss', str(t), '-i', take(cam), '-frames:v', '1', tmp)
@@ -174,9 +182,11 @@ def banner(cam, t):
 
 if __name__ == '__main__':
     film()
+    web_copy('film', 1200)
     if '--film-only' in sys.argv:
         sys.exit()
     multiview()
+    web_copy('multiview', 900)
     loop(os.path.join(OUT, 'multiview.mp4'), 'multiview.webp', 0, 77, 5, 1200, fps=12, q=60)
     loop(take(2), 'loop_pick.webp', 7, 13.5, 1.5, 640)
     loop(take(3), 'loop_place.webp', 16, 23, 1.5, 640)

@@ -24,13 +24,13 @@ An EV battery pack is built from heavy modules. This project simulates one stati
 
 ## Video
 
-<p align="center"><a href="docs/media/multiview.mp4"><img src="docs/media/multiview.webp" alt="One complete cycle seen from six cameras" width="100%"></a></p>
+<p align="center"><a href="docs/media/multiview_web.mp4"><img src="docs/media/multiview.webp" alt="One complete cycle seen from six cameras" width="100%"></a></p>
 <p align="center"><em>One complete run from six cameras, 5x speed.</em></p>
 
-| File | Content |
-|---|---|
-| [**film.mp4**](docs/media/film.mp4) | Edited film with captions, 1080p |
-| [**multiview.mp4**](docs/media/multiview.mp4) | Full run, six views side by side, real time |
+| Video | Watch on GitHub | Full quality |
+|---|---|---|
+| Edited film with captions, 59 s | [**Play**](docs/media/film_web.mp4) | [Download](docs/media/film.mp4?raw=true) |
+| Full run, six views side by side, 78 s | [**Play**](docs/media/multiview_web.mp4) | [Download](docs/media/multiview.mp4?raw=true) |
 
 <table>
   <tr>
@@ -57,20 +57,7 @@ An EV battery pack is built from heavy modules. This project simulates one stati
 
 ## System
 
-```mermaid
-flowchart LR
-    P["Parameters<br/>DH table, limits, layout"] --> K["Kinematics<br/>FK, IK, Jacobian"]
-    K --> T["Motion planner<br/>joint and straight-line moves"]
-    T --> A["Offline analysis<br/>tests, figures, cycle time"]
-    T --> C["Webots controller<br/>16 ms loop"]
-    C <--> W["Webots station<br/>robot, gripper, conveyors"]
-    W --> R["Results<br/>error, cycle time"]
-    A -. "compared" .- R
-    classDef m fill:#ff6e14,stroke:#b94a05,color:#ffffff
-    classDef w fill:#0e1b2c,stroke:#42597a,color:#ffffff
-    class P,K,T,A m
-    class C,W,R w
-```
+<p align="center"><img src="docs/media/system.svg" alt="Parameters feed the kinematics and motion planner, which drive both the offline analysis and the Webots controller" width="100%"></p>
 
 The analysis and the controller call the same MATLAB functions, so the maths below is the maths that moves the robot.
 
