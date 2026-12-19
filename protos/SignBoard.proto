@@ -58,9 +58,9 @@ PROTO SignBoard [
     name IS name
     children [
       %<= box(-0.006, 0, zc, 0.01, w + 0.02, h + 0.02, 'BACK', 'baseColor 0.75 0.76 0.78 metalness 0.8 roughness 0.4') >%
-      %<= tex(0.0005, 0, zc, FACE_PX, w, h, url, g) >%
+      %<= tex(0.004, 0, zc, FACE_PX, w, h, url, g) >%
       %< if (fields.doubleSided.value) { >%
-      %<= tex(-0.0115, 0, zc, FACE_NX, w, h, url, g) >%
+      %<= tex(-0.016, 0, zc, FACE_NX, w, h, url, g) >%
       %< } >%
       %< if (m === 'post') { for (const s of [-1, 1]) { >%
       %<= box(-0.03, s * (w / 2 - 0.05), (zc - h / 2) / 2 + 0.05, 0.04, 0.04, zc - h / 2 + 0.1, 'POST', 'baseColor 0.3 0.31 0.33 metalness 0.8 roughness 0.4') >%
@@ -84,7 +84,7 @@ PROTO SignBoard [
       %<= box(-0.06, y, zc + h / 2 + 0.23, 0.06, 0.05, 0.20, 'GANTRY', '') >%
       %< } } >%
       %< if (m === 'hang') { for (const s of [-1, 1]) { >%
-      %<= cyl(-0.006, s * (w / 2 - 0.06), h / 2 + fields.hangLength.value / 2, 0.004, fields.hangLength.value, '0 0 1 0', 'CHAIN', 'baseColor 0.5 0.5 0.52 metalness 1 roughness 0.4') >%
+      %<= cyl(-0.006, s * (w / 2 - 0.06), h / 2 + fields.hangLength.value / 2, 0.02, fields.hangLength.value, '0 0 1 0', 'CHAIN', 'baseColor 0.5 0.5 0.52 metalness 1 roughness 0.4') >%
       %< } } >%
     ]
   }

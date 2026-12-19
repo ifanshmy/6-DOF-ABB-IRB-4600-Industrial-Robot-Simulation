@@ -26,6 +26,10 @@ if ~exist(resdir, 'dir'), mkdir(resdir); end
 autotest = ~isempty(getenv('EVLINE_AUTOTEST'));
 fktest = ~isempty(getenv('EVLINE_FKTEST'));        % short run: FK check at rest, then quit
 shots_t = str2double(getenv('EVLINE_SHOTS'));      % review mode: views at this time, then quit
+film_dir = getenv('EVLINE_FILM');                  % film mode: one full run per camera -> <dir>/cam_XX.mp4
+film_cams = str2num(getenv('EVLINE_FILM_CAMS')); %#ok<ST2NM>
+if isempty(film_cams), film_cams = 1:6; end
+film_i = 1; film_on = false;
 
 P = irb4600_params();
 L = cell_layout();
@@ -159,7 +163,11 @@ while wb_robot_step(TIME_STEP) ~= -1
 
     % ------------------------------------------------ indicators
     update_tower(t);
-    update_labels(t);
+    if isempty(film_dir)
+        update_labels(t);
+    elseif ~film_step(t)
+        return
+    end
     if ~isnan(shots_t) && t >= shots_t
         review_shots();
         return
@@ -249,7 +257,7 @@ end
         s.robot_done = false;
         % stopper up, indicators off
         wb_supervisor_field_set_sf_vec3f(H.stopper, [0 0 0]);
-        set_led( [0.05 0.05 0.05]);
+        set_led([0.05 0.05 0.05]);
         for j = 1:6
             wb_motor_set_velocity(motor(j), P.vmax(j));
         end
@@ -398,7 +406,7 @@ end
         S.mod_state{k} = 'carried';
         S.vacuum = true;
         S.belt_hold = 0.6;                              % belt restarts 0.6 s after the pick
-        set_led( [0 1 0.2]);
+        set_led([0 1 0.2]);
     end
 
     function release()
@@ -417,7 +425,7 @@ end
         S.carry = 0;
         S.vacuum = false;
         S.placed = S.placed + 1;
-        set_led( [0.05 0.05 0.05]);
+        set_led([0.05 0.05 0.05]);
         fprintf('Module %d placed in slot %d: position error %.2f mm (height %.2f mm), yaw error %.3f deg\n', ...
             k, k, S.err_pos(k), S.err_z(k), S.err_yaw(k));
     end
@@ -566,11 +574,64 @@ end
         end
     end
 
+    function more = film_step(t)
+        % records the whole cycle once per camera (runs are identical, so the
+        % clips can be cut or tiled in sync)
+        more = true;
+        film_view(film_cams(film_i), t - S.t_start);
+        if ~film_on
+            f_out = fullfile(film_dir, sprintf('cam_%02d.mp4', film_cams(film_i)));
+            wb_supervisor_movie_start_recording(f_out, 1920, 1080, 0, 95, 1, false);
+            film_on = true;
+        elseif S.finished && t - S.t_finished > 1.5
+            wb_supervisor_movie_stop_recording();
+            while ~wb_supervisor_movie_is_ready() && ~wb_supervisor_movie_failed()
+                wb_robot_step(TIME_STEP);
+            end
+            fprintf('FILM: camera %d saved, failed = %d\n', film_cams(film_i), wb_supervisor_movie_failed());
+            film_on = false;
+            film_i = film_i + 1;
+            if film_i > numel(film_cams)
+                for iw = 1:10, wb_robot_step(TIME_STEP); end
+                wb_supervisor_simulation_quit(0);
+                wb_robot_step(TIME_STEP);
+                more = false;
+            else
+                do_reset();
+            end
+        end
+    end
+
+    function film_view(cam, ts)
+        switch cam
+            case 1      % slow orbit over the north-west corner
+                az = deg2rad(150 - 85 * quintic_scaling(ts, 78));
+                look_at([6.6*cos(az) 6.6*sin(az) 4.1], [0.35 -0.75 0.95]);
+            case 2      % pick point, from the east
+                look_at([3.3 -0.9 2.05], [1.35 0.5 1.15]);
+            case 3      % pack and slots, from the west
+                look_at([-2.3 -0.35 2.35], [0.05 -1.6 0.95]);
+            case 4      % camera on the tool
+                Tc = wb_supervisor_node_get_pose(H.gripper).';
+                e = Tc * [0; 0.75; -0.45; 1];  g = Tc * [0; 0; 0.32; 1];
+                look_at(e(1:3).', g(1:3).');
+            case 5      % high view over the pack line
+                look_at([0.4 5.2 6.9], [0.4 -0.9 0.7]);
+            otherwise   % whole station from the south-east
+                look_at([8.6 -5.6 4.6], [0.2 -0.2 1.0]);
+        end
+    end
+
+    function look_at(e, g)
+        nv = wb_supervisor_node_get_from_def('VIEW');
+        d = g - e;
+        R = rot_z(atan2(d(2), d(1))) * rot_y(atan2(-d(3), hypot(d(1), d(2))));
+        wb_supervisor_field_set_sf_vec3f(wb_supervisor_node_get_field(nv, 'position'), e);
+        wb_supervisor_field_set_sf_rotation(wb_supervisor_node_get_field(nv, 'orientation'), rotm_to_axang(R));
+    end
+
     function review_shots()
         % camera tour of the station for visual review (EVLINE_SHOTS=<time>)
-        v = wb_supervisor_node_get_from_def('VIEW');
-        pf = wb_supervisor_node_get_field(v, 'position');
-        of = wb_supervisor_node_get_field(v, 'orientation');
         for id = 0:4, wb_supervisor_set_label(id, '', 0, 0, 0.01, [1 1 1], 1, 'Arial'); end
         cams = [ -5.6  4.9 4.3   0.4 -0.9 0.8 ;     % 1 main view
                   9.0 -8.0 6.5   0.0  0.0 0.8 ;     % 2 overview from south-east
@@ -588,10 +649,7 @@ end
         outd = fullfile(resdir, 'review');
         if ~exist(outd, 'dir'), mkdir(outd); end
         for c = 1:size(cams, 1)
-            e = cams(c, 1:3); g = cams(c, 4:6); d = g - e;
-            R = rot_z(atan2(d(2), d(1))) * rot_y(atan2(-d(3), hypot(d(1), d(2))));
-            wb_supervisor_field_set_sf_vec3f(pf, e);
-            wb_supervisor_field_set_sf_rotation(of, rotm_to_axang(R));
+            look_at(cams(c, 1:3), cams(c, 4:6));
             for iw = 1:3, wb_robot_step(TIME_STEP); end
             wb_supervisor_export_image(fullfile(outd, sprintf('view_%02d.png', c)), 90);
             wb_robot_step(TIME_STEP);

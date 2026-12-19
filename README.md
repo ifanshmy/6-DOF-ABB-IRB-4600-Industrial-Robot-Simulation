@@ -1,130 +1,278 @@
-# 6-DOF ABB IRB 4600 – EV Battery Module Loading (Group 5)
+<p align="center"><img src="docs/media/banner.jpg" alt="EV Battery Module Loading with a 6-DOF ABB IRB 4600" width="100%"></p>
 
-**Implementation of a 6-DOF ABB IRB 4600 Industrial Robot Simulation for Battery Module Loading in EV Battery Pack Assembly**
-KKMM4833 Manufacturing Automation, Webots R2025a + MATLAB R2026b.
+<p align="center">
+  <img src="https://img.shields.io/badge/Webots-R2025a-0e1b2c?style=flat-square" alt="Webots R2025a">
+  <img src="https://img.shields.io/badge/MATLAB-R2026b-ff6e14?style=flat-square" alt="MATLAB R2026b">
+  <img src="https://img.shields.io/badge/Robot-ABB%20IRB%204600--40%2F2.55-0e1b2c?style=flat-square" alt="ABB IRB 4600-40/2.55">
+  <img src="https://img.shields.io/badge/Course-KKMM4833-ff6e14?style=flat-square" alt="KKMM4833">
+</p>
 
-Station **ST-050** of an EV battery pack line. An empty pack housing arrives on a pallet conveyor and is located by a stopper. An ABB IRB 4600-40/2.55 with a vacuum gripper takes four 26 kg battery modules off an infeed belt and puts each one into its slot in the pack. The full pack then travels on to ST-060 (bolting and busbar welding). The robot moves by the DH model, forward and inverse kinematics computed in `matlab/`. The same code runs the offline analysis and the Webots controller, so the maths in the report and the simulation are linked.
+<p align="center">
+  <a href="#video">Video</a> &nbsp;|&nbsp;
+  <a href="#process">Process</a> &nbsp;|&nbsp;
+  <a href="#system">System</a> &nbsp;|&nbsp;
+  <a href="#kinematics">Kinematics</a> &nbsp;|&nbsp;
+  <a href="#results">Results</a> &nbsp;|&nbsp;
+  <a href="#station">Station</a> &nbsp;|&nbsp;
+  <a href="#run-it">Run it</a> &nbsp;|&nbsp;
+  <a href="#limits">Limits</a>
+</p>
 
----
+An EV battery pack is built from heavy modules. This project simulates one station of that line: an ABB IRB 4600 picks four 26 kg modules from a conveyor and loads them into a pack housing. The robot moves with forward and inverse kinematics that we derived and coded in MATLAB, not with a built-in solver.
 
-## 1. How to run
+<p align="center"><img src="docs/media/results.svg" alt="4 of 4 modules placed, 13.7 s robot cycle, 0.29 mm placement error, 0.0004 mm model error, 37.5 kg payload" width="100%"></p>
 
-### Requirements
-* Webots R2025a, from cyberbotics.com
-* MATLAB R2019b or newer. The Robotics System Toolbox is optional and only used for a cross-check.
-* An internet connection the first time Webots opens the world. It downloads the IRB 4600 model and the background from the Webots asset server, then caches them.
-* MATLAB must be in your PATH. If Webots cannot start MATLAB, set the MATLAB command under **Tools → Preferences → Python/MATLAB** to `C:\Program Files\MATLAB\R2026b\bin\matlab.exe`.
+## Video
 
-### Run the simulation
-1. Open `worlds/ev_battery_module_loading.wbt` in Webots.
-2. Press **Play** (real-time). MATLAB starts in the background. The first start takes about 20–40 s while MATLAB loads the Webots library, and later starts are faster.
-3. Watch what happens:
-   * the empty pack arrives from ST-040, the stopper holds it, and lift-and-locate engages
-   * the infeed belt moves module 1 up to the hard stop (the photo-eye turns green)
-   * the robot does MoveJ to the approach point, MoveL down, vacuum ON (the gripper LED turns green), MoveL up, MoveJ over the slot, MoveL down with a slow last 40 mm, vacuum OFF
-   * the belt brings the next module forward while the robot is away
-   * after module 4, the stopper drops and the full pack leaves for ST-060
-4. The on-screen dashboard shows the time, the state, the cycle time and the placement error for each module, and the DH-model-vs-Webots error.
-5. **Reset**: click the 3D view and press **R**. The station goes back to its start state and runs again without restarting MATLAB. The Webots **Reset simulation** button also works, but it restarts MATLAB.
-6. Press **S** to save a screenshot to `results/`.
+<p align="center"><a href="docs/media/multiview.mp4"><img src="docs/media/multiview.webp" alt="One complete cycle seen from six cameras" width="100%"></a></p>
+<p align="center"><em>One complete run from six cameras, 5x speed.</em></p>
 
-Andon stack light: green = automatic run, amber steady = waiting for a part or the pack, amber blinking = pack complete and waiting for reset.
-
-### Automatic test runs (optional)
-Set an environment variable before starting Webots from a terminal:
-
-```powershell
-$env:EVLINE_AUTOTEST="1"; & "C:\Program Files\Webots\msys64\mingw64\bin\webots.exe" --mode=realtime --batch worlds\ev_battery_module_loading.wbt
-```
-`EVLINE_AUTOTEST=1` runs the whole pack, saves `results/auto_view_1..4.png`, presses reset, runs the pack again and quits. `EVLINE_FKTEST=1` runs 7 s, prints the DH-vs-Webots flange error at rest and quits.
-
-### Run the calculations (report sections 4, 5 and 7)
-```matlab
-cd matlab
-test_kinematics            % 5 self-checks, errors out if any fails
-main_kinematics_analysis   % DH table, worked example, IK, Jacobian, cycle time, figures
-```
-Outputs go to `results/`: `dh_table.csv`, `jacobian_slot1.csv`, `predicted_cycle_times.csv`, `offline_trajectory.csv` and `figures/*.png`.
-
----
-
-## 2. Project structure
-
-| Path | Contents |
+| File | Content |
 |---|---|
-| `matlab/irb4600_params.m` | **Single source of truth**: DH table, joint limits, axis speeds, tool, motion settings |
-| `matlab/irb_fk.m`, `dh_transform.m` | Forward kinematics (Spong standard DH) |
-| `matlab/irb_fk_proto.m` | Independent FK built joint by joint from the Webots PROTO, used to check the DH table |
-| `matlab/irb_ik.m` | Closed-form IK by wrist partitioning (8 solutions, picks the in-limit one closest to the current pose) |
-| `matlab/irb_jacobian.m` | Geometric Jacobian and manipulability |
-| `matlab/plan_module_cycle.m`, `sample_segment.m` | Motion program (MoveJ / MoveL / vacuum / WaitDI), quintic time scaling |
-| `matlab/cell_layout.m` | Station layout: module and pack dimensions, slot positions, conveyors |
-| `matlab/test_kinematics.m` | Verification tests |
-| `matlab/main_kinematics_analysis.m` | All report numbers and figures (`figures/cell_layout_top.png`, `tcp_path_3d.png`, `joint_trajectories.png`, `joint_speeds.png`, `manipulability.png`, `workspace_section.png`) |
-| `controllers/ev_loader_supervisor/` | MATLAB Webots controller (robot, gripper, both conveyors, andon, dashboard, results) |
-| `worlds/ev_battery_module_loading.wbt` | The Webots world, **generated** by `tools/build_world.py`. Edit the script, not the .wbt |
-| `tools/build_world.py` | Builds the world. Fence signs are placed from the fence panel geometry, so each one is centred on a panel and clamped to the mesh |
-| `tools/review_shots.ps1` | Renders a 13-view camera tour to `results/review/` for visual checks |
-| `protos/` | Props designed for this project (see §4) and their textures |
-| `tools/generate_textures.py` | Draws every sign, label and material texture (Python + Pillow) |
-| `tools/write_props.py` | Generates the smaller prop PROTOs |
-| `results/` | Analysis and simulation outputs |
+| [**film.mp4**](docs/media/film.mp4) | Edited film with captions, 1080p |
+| [**multiview.mp4**](docs/media/multiview.mp4) | Full run, six views side by side, real time |
 
----
+<table>
+  <tr>
+    <td width="33%"><img src="docs/media/loop_pick.webp" alt="Robot picking a module"><br><b>Pick</b><br>Six vacuum cups grip the module.</td>
+    <td width="33%"><img src="docs/media/loop_place.webp" alt="Robot placing a module"><br><b>Place</b><br>The last 40 mm run at 0.12 m/s.</td>
+    <td width="33%"><img src="docs/media/loop_tool.webp" alt="View from the gripper"><br><b>Tool camera</b><br>One cycle seen from the gripper.</td>
+  </tr>
+</table>
 
-## 3. Kinematics (summary)
+## Process
 
-DH parameters, standard convention, θᵢ = qᵢ + offsetᵢ. Lengths come from the joint anchors of the Webots `Irb4600-40.proto`, which matches the ABB dimension drawing (495 / 175 / 1095 / 175 / 1270 mm):
+<table>
+  <tr>
+    <td width="33%"><img src="docs/media/step1_arrive.jpg" alt="Pack arrives"><br><b>1. Arrive</b><br>The empty pack rolls in and is locked at the stopper.</td>
+    <td width="33%"><img src="docs/media/step2_pick.jpg" alt="Pick"><br><b>2. Pick</b><br>A photo-eye confirms the module, then the vacuum turns on.</td>
+    <td width="33%"><img src="docs/media/step3_transfer.jpg" alt="Transfer"><br><b>3. Transfer</b><br>All joints start and stop together.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/step4_place.jpg" alt="Place"><br><b>4. Place</b><br>The module goes straight down into its slot.</td>
+    <td><img src="docs/media/step5_full.jpg" alt="Full pack"><br><b>5. Repeat</b><br>Steps 2 to 4 run until four slots are full.</td>
+    <td><img src="docs/media/step6_leave.jpg" alt="Pack leaves"><br><b>6. Release</b><br>The stopper drops and the conveyor takes the pack away.</td>
+  </tr>
+</table>
 
-| i | aᵢ [m] | αᵢ | dᵢ [m] | θ offset |
-|---|---|---|---|---|
-| 1 | 0.178445 | −90° | 0.494386 | 0 |
-| 2 | 1.095599 | 0 | 0 | −90.18° |
-| 3 | 0.174998 | −90° | 0 | +0.18° |
-| 4 | 0 | +90° | 1.269983 | 0 |
-| 5 | 0 | −90° | 0 | 0 |
-| 6 | 0 | 0 | 0.185 | −90° |
+## System
 
-The ±0.18° offsets come from a 3.4 mm tilt of the upper arm in the model. Frame 6 is the tool flange (the Webots handSlot). The TCP is 0.240 m further along z₆, at the face of the suction cups.
+```mermaid
+flowchart LR
+    P["Parameters<br/>DH table, limits, layout"] --> K["Kinematics<br/>FK, IK, Jacobian"]
+    K --> T["Motion planner<br/>joint and straight-line moves"]
+    T --> A["Offline analysis<br/>tests, figures, cycle time"]
+    T --> C["Webots controller<br/>16 ms loop"]
+    C <--> W["Webots station<br/>robot, gripper, conveyors"]
+    W --> R["Results<br/>error, cycle time"]
+    A -. "compared" .- R
+    classDef m fill:#ff6e14,stroke:#b94a05,color:#ffffff
+    classDef w fill:#0e1b2c,stroke:#42597a,color:#ffffff
+    class P,K,T,A m
+    class C,W,R w
+```
 
-Verification (run `test_kinematics`):
-1. DH FK vs the PROTO joint chain over 1000 random poses: error 1.5e-15 m. The 4.6 µrad rotation difference comes from rounding of 2π/3 in the PROTO file.
-2. IK round trip over 1000 poses: error 3e-15 m.
-3. Jacobian vs numerical derivative: 9e-8.
-4. Every pick and place target is reachable inside the joint limits.
-5. Robotics System Toolbox `rigidBodyTree` built from the same table: error 9e-16 m.
-6. In the simulation, every time the arm is at rest the controller compares its DH flange pose with the pose Webots reports. The maximum is shown on screen and in `simulation_summary.txt` (0.000 mm).
+The analysis and the controller call the same MATLAB functions, so the maths below is the maths that moves the robot.
 
-Worked example (module 1 → slot 1): q = [−99.92, 25.04, −3.73, 0.00, 68.69, −9.92]°, TCP = [−0.325, −1.8575, 0.765] m in the base frame. det J = −2.42 and the condition number is 5.2, so the pose is well away from any singularity.
-
----
-
-## 4. Props designed for this project
-
-| PROTO | Real-world reference |
+| Item | Value |
 |---|---|
-| `EVBatteryModule` | VDA-style 590 module, 12S2P, 24 prismatic NMC cells (173×45×115 mm), cast Al end plates, steel side straps, Cu/Al busbars, CSC cover, orange HV terminal covers, serial label with data matrix and UN3480 marking. 590×355×130 mm, 26 kg, 44.4 V, 4.44 kWh |
-| `BatteryPackOnPallet` | Extruded aluminium pack tray: 4 slots of 610×375 mm, cooling-plate floor, gap-filler pads, lid flange with bolt holes, vehicle brackets, BJB compartment with contactors, HV connector, coolant ports, pack label. Sits on a fixture pallet with RFID tag |
-| `BeltConveyor` | Module infeed: Al frame, ribbed rubber belt whose texture moves with the modules, drums, gear motor, hard stop with buffer, photo-eye and reflector, UHMW guides |
-| `PalletChainConveyor` | Twin-strand pallet transfer system with moving chains, pallet guides, pneumatic stopper (animated), lift-and-locate unit, drive units |
-| `ModuleVacuumGripper` | ISO 9409 adapter, tool changer, Al profile frame, 6 bellows cups, ejector + silencer, vacuum switch, hoses, status LED ring |
-| `SafetyFence`, `LightCurtain`, `EmergencyStopPillar` | ISO 14120 mesh fence with an interlocked gate, type-4 light curtains at the conveyor openings, e-stops |
-| `ControlCabinet`, `StackLight`, `HMIPanel` | Robot controller cabinet (RAL 7035), andon tower driven by the controller, operator panel with HMI screen and e-stop |
-| `SignBoard` + textures | ANSI Z535 / ISO 7010-style DANGER / WARNING / CAUTION / NOTICE signs clamped onto the fence panels, PPE sign, station banner on a free-standing steel gantry, flow signs on posts, KPI and safety boards, first aid, forklift traffic and rack load notices |
-| `FactoryHall`, `FloorMarking`, `FireExtinguisherStation`, `QuarantineContainer`, `ModuleCrate`, `RobotPedestal` | Hall with columns (with impact guards), trusses and high-bay lights; hazard tape, walkways and forklift aisle lines; free-standing lithium fire point; battery quarantine bin; Class 9 module crates; robot riser |
-| `ElectricForklift` | 2.5 t electric counterbalance forklift: chassis, counterweight, overhead guard, seat, steering, levers, duplex mast with cylinder and chains, carriage, backrest, forks, work lights, beacon, blue warning spot. One delivers a module crate, one is parked on charge |
-| `PalletRack`, `HandPalletTruck`, `ForkliftCharger` | Selective pallet racking (blue uprights, orange beams, mesh decks, column guards, load notice) with varied loads; hand pallet truck; wall charger and charging bay |
-| `ReworkBench`, `WasteBinSet`, `CableDuct` | Module rework/MRB bench (ESD mat, tool board, monitor, task light, drawers, chair) with a module on it; colour-coded waste station including Li-ion waste; floor cable protector from the controller cabinet to the robot |
-| `SafetyBarrier`, `Bollard`, `RollerShutterDoor`, `ExitDoor` | Pedestrian/forklift barriers with a gap at the operator panel, bollards, roller shutter door with jambs and controls, fire exits with lit signs |
+| Robot | ABB IRB 4600-40/2.55, 6 axes, 2.55 m reach, 40 kg payload |
+| Module | 590 x 355 x 130 mm, 26 kg, 12S2P, 44.4 V, 4.44 kWh |
+| Pack | 4 slots of 610 x 375 mm, 177.6 V, 17.8 kWh |
+| Gripper | 6-cup vacuum tool, 11.5 kg |
+| Safety | 2.2 m fence, interlocked gate, light curtains, e-stops |
 
-All artwork is drawn by `tools/generate_textures.py`. No images were downloaded.
+## Kinematics
 
----
+### DH parameters
 
-## 5. Notes for the report
-* Sections 4 and 5 (Member B): the output of `main_kinematics_analysis` items 1–5 and `figures/workspace_section.png`.
-* Sections 6 and 7 (Member A): §1 and §4 of this file, `results/simulation_results.csv`, `results/simulation_summary.txt`, `results/auto_view_*.png`, `figures/joint_trajectories.png`, `figures/tcp_path_3d.png`.
-* Joint angles of one placement pose for Member B: see the worked example above.
-* Physics: `WorldInfo` uses `CFM 1e-9` and `ERP 0.6`. With the Webots defaults, the heavy IRB 4600 links sag by about 4.7 mm in the ODE joint constraints, and the joints chatter. With the stiffer settings, the simulated flange matches the DH forward kinematics exactly.
-* `ModuleVacuumGripper` must not be called `VacuumGripper`, because that is a built-in Webots device node. With that name, Webots silently puts an invisible device in the hand slot.
-* Gripping is modelled kinematically. While the vacuum is on, the module follows the TCP that the DH model computes from the measured joint angles. This is the usual way to model a vacuum gripper for cycle-time and accuracy studies, and it keeps the simulation deterministic.
+<table>
+  <tr>
+    <td width="52%"><img src="results/figures/dh_frames.png" alt="DH frames drawn on the robot"></td>
+    <td>
+
+| i | a (m) | α | d (m) | θ |
+|:-:|--:|--:|--:|:--|
+| 1 | 0.1784 | −90° | 0.4944 | q₁ |
+| 2 | 1.0956 | 0° | 0 | q₂ − 90.18° |
+| 3 | 0.1750 | −90° | 0 | q₃ + 0.18° |
+| 4 | 0 | 90° | 1.2700 | q₄ |
+| 5 | 0 | −90° | 0 | q₅ |
+| 6 | 0 | 0° | 0.1850 | q₆ − 90° |
+
+Standard convention. Lengths come from the Webots IRB 4600 model. The 0.18° offset is a small tilt of the upper arm in that model. The cup face (TCP) is 0.240 m beyond frame 6.
+
+</td>
+  </tr>
+</table>
+
+### Forward kinematics
+
+```math
+T_0^6 = \prod_{i=1}^{6} A_i ,\qquad
+A_i = \begin{bmatrix}
+c_{\theta_i} & -s_{\theta_i}c_{\alpha_i} & s_{\theta_i}s_{\alpha_i} & a_i c_{\theta_i}\\
+s_{\theta_i} & c_{\theta_i}c_{\alpha_i} & -c_{\theta_i}s_{\alpha_i} & a_i s_{\theta_i}\\
+0 & s_{\alpha_i} & c_{\alpha_i} & d_i\\
+0 & 0 & 0 & 1
+\end{bmatrix}
+```
+
+### Inverse kinematics
+
+The last three axes meet at one point, so position and orientation are solved separately.
+
+| Step | Solve | Equation |
+|:-:|---|---|
+| 1 | Wrist centre | $p_w = p_6 - d_6 z_6$ |
+| 2 | Base joint | $q_1 = \mathrm{atan2}(y_w, x_w)$ |
+| 3 | Shoulder and elbow | $\cos\psi = \dfrac{r^2 + s^2 - a_2^2 - L_3^2}{2 a_2 L_3}$ |
+| 4 | Wrist joints | $R_3^6 = (R_0^3)^T R_0^6$ |
+
+Here $r$ and $s$ are the horizontal and vertical distances from shoulder to wrist centre, and $L_3 = \sqrt{a_3^2 + d_4^2}$. This gives up to eight solutions. The code keeps the one inside the joint limits that is closest to the current pose.
+
+### Jacobian
+
+```math
+J_i = \begin{bmatrix} z_{i-1} \times (p_e - o_{i-1}) \\ z_{i-1} \end{bmatrix},\qquad w = \sqrt{\det(JJ^T)}
+```
+
+A singularity means $w = 0$. Along the whole path $w$ stays above 1.76.
+
+<details>
+<summary><b>Worked example: module 1 into slot 1</b></summary>
+
+<br>
+
+| Quantity | Value |
+|---|---|
+| Target TCP in the base frame | (−0.3250, −1.8575, 0.7650) m, tool pointing down |
+| Wrist centre | (−0.3250, −1.8575, 1.1900) m |
+| r, s, L₃ | 1.7073 m, 0.6956 m, 1.2820 m |
+| cos ψ | 0.1975 |
+| Joint angles q₁ to q₆ | −99.92°, 25.04°, −3.73°, 0.00°, 68.69°, −9.92° |
+| FK of those angles minus target | 7 × 10⁻¹⁶ m |
+| det J, condition number | −2.42, 5.2 |
+
+Of the eight solutions, four are inside the joint limits. Run `main_kinematics_analysis` to print every matrix.
+
+</details>
+
+## Results
+
+| Module | Predicted cycle (s) | Simulated cycle (s) | Position error (mm) |
+|:-:|--:|--:|--:|
+| 1 | 13.41 | 20.27 * | 0.292 |
+| 2 | 13.71 | 13.70 | 0.292 |
+| 3 | 13.76 | 13.74 | 0.292 |
+| 4 | 13.71 | 13.70 | 0.292 |
+
+\* Module 1 also waits for the pack to arrive.
+
+| Throughput | Value |
+|---|---|
+| Full pack, arrival to exit | 76.7 s |
+| Station output | 46.9 packs/h |
+| Robot alone, no waiting | 263 modules/h |
+
+<table>
+  <tr>
+    <td width="50%"><img src="results/figures/joint_trajectories.png" alt="Joint angles over time"><br>Joint angles while loading four modules</td>
+    <td width="50%"><img src="results/figures/joint_speeds.png" alt="Joint speeds over time"><br>Joint speeds, capped at 60 % of the ABB rating</td>
+  </tr>
+  <tr>
+    <td><img src="results/figures/tcp_path_3d.png" alt="TCP path in 3D"><br>Path of the gripper from pick point to each slot</td>
+    <td><img src="results/figures/workspace_section.png" alt="Robot workspace"><br>All targets sit well inside the workspace</td>
+  </tr>
+</table>
+
+### How we checked the maths
+
+The DH model also gives the same working range as the ABB data sheet:
+
+| Wrist centre, arm stretched | DH model | ABB data sheet |
+|---|--:|--:|
+| Maximum reach | 2.556 m | 2.552 m |
+| Maximum height | 2.872 m | 2.872 m |
+
+Numerical checks:
+
+| Check | Largest error | Result |
+|---|--:|:-:|
+| DH model against the Webots joint chain, 1000 poses | 1.5 × 10⁻¹⁵ m | Pass |
+| IK then FK returns the same pose, 1000 poses | 2.7 × 10⁻¹⁵ m | Pass |
+| Jacobian against a numerical derivative | 8.7 × 10⁻⁸ | Pass |
+| All pick and place targets inside joint limits | | Pass |
+| Same DH table in MATLAB Robotics System Toolbox | 8.9 × 10⁻¹⁶ m | Pass |
+| DH model against the running simulation, 1528 samples at rest | 4.2 × 10⁻⁷ m | Pass |
+
+## Station
+
+<p align="center"><img src="docs/media/station_hall.jpg" alt="Overview of the factory hall" width="100%"></p>
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/media/station_module.jpg" alt="Battery module on the conveyor"><br><b>Battery module</b><br>24 cells, busbars, HV covers, serial label</td>
+    <td width="33%"><img src="docs/media/station_signs.jpg" alt="Safety signs on the fence"><br><b>Guarding</b><br>Fence, signs and light curtains</td>
+    <td width="33%"><img src="docs/media/station_control.jpg" alt="Controller cabinet and operator panel"><br><b>Control</b><br>Cabinet, operator panel, signal tower</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/station_forklift.jpg" alt="Forklift with a module crate"><br><b>Logistics</b><br>Forklift, racking, marked walkways</td>
+    <td><img src="docs/media/station_rework.jpg" alt="Rework bench"><br><b>Rework</b><br>ESD bench for rejected modules</td>
+    <td><img src="results/figures/cell_layout_top.png" alt="Station layout from above"><br><b>Layout</b><br>Every target is within the 2.55 m reach</td>
+  </tr>
+</table>
+
+The robot model comes from Webots. The other 31 station models and all the signs were made for this project.
+
+## Run it
+
+**You need:** Webots R2025a, MATLAB on the system PATH, and internet on the first start (Webots downloads the robot model).
+
+| Goal | Do this |
+|---|---|
+| Watch the station | Open `worlds/ev_battery_module_loading.wbt` and press **Play**. MATLAB takes up to 40 s to start. |
+| Run it again | Click the 3D view and press **R** |
+| Save a screenshot | Click the 3D view and press **S** |
+| Repeat the calculations | In MATLAB: `cd matlab`, then `main_kinematics_analysis` |
+| Run only the checks | In MATLAB: `cd matlab`, then `test_kinematics` |
+
+> [!IMPORTANT]
+> Do not save the world from the Webots window after a run. That stores the modules in their final position. To restore it, run `py -3 tools/build_world.py`.
+
+<details>
+<summary><b>Repository layout</b></summary>
+
+<br>
+
+| Folder | Content |
+|---|---|
+| `matlab/` | DH table, FK, IK, Jacobian, motion planner, tests, analysis |
+| `controllers/` | MATLAB controller that runs the station in Webots |
+| `worlds/` | The Webots world |
+| `protos/` | 3D models and textures of the station |
+| `results/` | Tables and figures produced by the code |
+| `tools/` | Scripts that build the world, textures and videos |
+| `docs/media/` | Images and videos on this page |
+
+</details>
+
+## Limits
+
+| Simplification | What it means |
+|---|---|
+| The vacuum grip is not a force model | The module follows the gripper while the vacuum is on. Cup force and slipping are not tested. |
+| Placement error is a simulator value | It comes from the arm settling. For comparison, ABB rates the real robot's repeatability at 0.05 to 0.06 mm. |
+| Payload is close to the limit | 37.5 kg is 94 % of the rating. A real design must also check the load diagram for centre of gravity. |
+| Joint accelerations are assumed | ABB does not list them in the data sheet, so the real cycle time may differ. |
+| No automatic collision check | Clearance was checked by eye and by the safe travel height. |
+| Wall boards are decoration | Output and quality figures on the shift board in the hall are made up. |
+
+## References
+
+1. M. W. Spong, S. Hutchinson, M. Vidyasagar, *Robot Modeling and Control*, 2nd ed., Wiley, 2020.
+2. ABB Robotics, [IRB 4600 data sheet](https://library.e.abb.com/public/e8aea76a73a738e1c1257b130057a58c/ROB0109EN_F%20LR.pdf).
+3. ABB Robotics, [IRB 4600 product specification, 3HAC080366](https://library.e.abb.com/public/b3ef096c0ce74d2382eb2ddeadae17c1/3HAC080366%20PS%20IRB%204600%20on%20OmniCore-en.pdf).
+4. Cyberbotics, [Webots documentation](https://cyberbotics.com/doc/guide/index).
+
+<p align="center"><sub>Group 5, KKMM4833 Manufacturing Automation</sub></p>

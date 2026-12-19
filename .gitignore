@@ -13,3 +13,13 @@ worlds/*.wbproj
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Regenerated check images (tools/review_shots.ps1, auto test)
+results/review/
+results/auto_view_*.png
+results/screenshot_*.png
+
+# Large local renders (recreate with tools/review_shots.ps1)
+results/review/
+results/auto_view_*.png
+results/screenshot_*.png

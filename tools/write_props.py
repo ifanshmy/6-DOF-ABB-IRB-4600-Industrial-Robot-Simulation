@@ -74,9 +74,9 @@ PROTO SignBoard [
     name IS name
     children [
       %<= box(-0.006, 0, zc, 0.01, w + 0.02, h + 0.02, 'BACK', 'baseColor 0.75 0.76 0.78 metalness 0.8 roughness 0.4') >%
-      %<= tex(0.0005, 0, zc, FACE_PX, w, h, url, g) >%
+      %<= tex(0.004, 0, zc, FACE_PX, w, h, url, g) >%
       %< if (fields.doubleSided.value) { >%
-      %<= tex(-0.0115, 0, zc, FACE_NX, w, h, url, g) >%
+      %<= tex(-0.016, 0, zc, FACE_NX, w, h, url, g) >%
       %< } >%
       %< if (m === 'post') { for (const s of [-1, 1]) { >%
       %<= box(-0.03, s * (w / 2 - 0.05), (zc - h / 2) / 2 + 0.05, 0.04, 0.04, zc - h / 2 + 0.1, 'POST', 'baseColor 0.3 0.31 0.33 metalness 0.8 roughness 0.4') >%
@@ -100,7 +100,7 @@ PROTO SignBoard [
       %<= box(-0.06, y, zc + h / 2 + 0.23, 0.06, 0.05, 0.20, 'GANTRY', '') >%
       %< } } >%
       %< if (m === 'hang') { for (const s of [-1, 1]) { >%
-      %<= cyl(-0.006, s * (w / 2 - 0.06), h / 2 + fields.hangLength.value / 2, 0.004, fields.hangLength.value, '0 0 1 0', 'CHAIN', 'baseColor 0.5 0.5 0.52 metalness 1 roughness 0.4') >%
+      %<= cyl(-0.006, s * (w / 2 - 0.06), h / 2 + fields.hangLength.value / 2, 0.02, fields.hangLength.value, '0 0 1 0', 'CHAIN', 'baseColor 0.5 0.5 0.52 metalness 1 roughness 0.4') >%
       %< } } >%
     ]
   }
@@ -1076,12 +1076,12 @@ PROTO ForkliftCharger [
       %<= cyl(0.242, 0.05, 1.42, 0.012, 0.004, '0 1 0 1.5708', 'LED_G', 'baseColor 0.1 0.1 0.1 emissiveColor 0 1 0 emissiveIntensity 2 metalness 0 roughness 0.3') >%
       %<= cyl(0.242, 0.11, 1.42, 0.012, 0.004, '0 1 0 1.5708', 'LED_OFF', 'baseColor 0.15 0.15 0.15 metalness 0 roughness 0.3') >%
       %<= cyl(0.242, 0.17, 1.42, 0.012, 0.004, '0 1 0 1.5708', 'LED_OFF', '') >%
-      # cable saddle bracket + draped orange HV charging cable reaching the forklift battery bay
+      # cable saddle bracket + floor-routed orange HV charging cable clear of forklift rear wheel
       %<= box(0.08, 0, 0.82, 0.16, 0.20, 0.04, 'PLUG', 'baseColor 0.12 0.12 0.14 metalness 0.3 roughness 0.5') >%
-      %<= cyl(0.15, 0, 0.62, 0.015, 0.75, '0 0 1 0', 'CABLE', 'baseColor 0.95 0.38 0.02 metalness 0 roughness 0.55') >%
-      %<= cyl(0.15, 0.32, 0.26, 0.015, 0.66, '1 0 0 1.5708', 'CABLE', '') >%
-      %<= cyl(0.75, 0.64, 0.26, 0.015, 1.22, '0 1 0 1.5708', 'CABLE', '') >%
-      %<= cyl(1.36, 0.64, 0.50, 0.015, 0.50, '0 0 1 0', 'CABLE', '') >%
+      %<= cyl(0.15, 0, 0.50, 0.015, 0.96, '0 0 1 0', 'CABLE', 'baseColor 0.95 0.38 0.02 metalness 0 roughness 0.55') >%
+      %<= cyl(0.755, 0, 0.025, 0.015, 1.23, '0 1 0 1.5708', 'CABLE', '') >%
+      %<= cyl(1.36, 0.32, 0.025, 0.015, 0.66, '1 0 0 1.5708', 'CABLE', '') >%
+      %<= cyl(1.36, 0.64, 0.39, 0.015, 0.74, '0 0 1 0', 'CABLE', '') >%
       %<= box(1.36, 0.64, 0.76, 0.09, 0.09, 0.07, 'PLUG', '') >%
     ]
   }

@@ -608,15 +608,15 @@ def main():
     d.text((48, 36), 'LINE 2  |  ST-050 MODULE LOADING', font=font(64), fill=(255, 255, 255))
     d.rounded_rectangle([1630, 28, 2005, 116], radius=14, fill=(0, 175, 85))
     text_center(d, (1630, 28, 2005, 116), 'AUTO RUN', font(56), (255, 255, 255))
-    cols = [('TARGET', '60', (255, 200, 30)),
-            ('ACTUAL', '58', (40, 235, 125)),
-            ('TAKT TIME', '15.0 s', (90, 205, 255)),
-            ('OEE', '87.4%', (40, 235, 125))]
+    cols = [('MODULES / PACK', '4', (255, 200, 30)),
+            ('ROBOT CYCLE', '13.7 s', (40, 235, 125)),
+            ('PAYLOAD', '37.5 kg', (90, 205, 255)),
+            ('PACK ENERGY', '17.8 kWh', (40, 235, 125))]
     for i, (lbl, val, col) in enumerate(cols):
         x0 = 36 + i * 498
         d.rounded_rectangle([x0, 156, x0 + 474, 476], radius=16, fill=(24, 28, 34), outline=(58, 64, 76), width=4)
         text_center(d, (x0, 176, x0 + 474, 250), lbl, font(44), (165, 178, 195))
-        text_center(d, (x0, 260, x0 + 474, 455), val, font(132), col)
+        text_center(d, (x0, 260, x0 + 474, 455), val, fit_font(d, val, 440, 132), col)
     save(img, 'andon_overhead.png')
 
     # ---- cell interior painted floor with R05 stencil -----------------------

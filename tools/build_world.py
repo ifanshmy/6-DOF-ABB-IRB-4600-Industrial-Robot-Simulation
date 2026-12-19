@@ -106,7 +106,7 @@ DEF VIEW Viewpoint {
   fieldOfView 0.85
   orientation 0.17729 0.43848 -0.88108 0.86045
   position -5.6 4.9 4.3
-  near 0.05
+  near 0.1
 }
 TexturedBackground {
   texture "factory"
@@ -132,7 +132,7 @@ DirectionalLight {
 }''')
 for x in (-7.5, -1.5, 4.5):
     for y in (-5, 0, 5):
-        add('PointLight {\n  attenuation 0 0 1\n  color 1 0.98 0.94\n  intensity 9\n  location %s\n  radius 14\n  castShadows FALSE\n}' % vec(x, y, 7.3))
+        add('PointLight {\n  attenuation 0 0 1\n  color 1 0.98 0.94\n  intensity 9\n  location %s\n  radius 60\n  castShadows FALSE\n}' % vec(x, y, 7.3))
 
 add('''
 FactoryHall {
@@ -263,7 +263,7 @@ add('''ControlCabinet {
   name "robot controller cabinet"
 }
 UtilityDrop {
-  translation -4.55 0.6 0
+  translation -4.60 0.78 0
   rotation 0 0 1 3.1415926
   name "controller utility drop"
   height 7.75
@@ -424,7 +424,7 @@ EyewashStation {
   name "emergency eyewash station"
 }
 QuarantineContainer {
-  translation -6.4 -0.3 0
+  translation -6.5 -0.05 0
   rotation 0 0 1 3.1415926
   name "battery quarantine container"
 }
@@ -611,7 +611,7 @@ SignBoard {
 
 # ---- ST-040 upstream pass-through portal & ST-060 screwdriving portal (static)
 add('''Solid {
-  translation -6.1 -1.65 0
+  translation -5.6 -1.65 0
   children [
     Pose {
       translation 0 -0.9 1.15

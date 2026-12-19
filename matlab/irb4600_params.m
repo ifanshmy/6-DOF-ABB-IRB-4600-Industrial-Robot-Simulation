@@ -6,8 +6,8 @@ function P = irb4600_params()
 %   Webots controller use the same numbers).
 %
 %   Link lengths are taken from the joint anchors of the Webots model
-%   "Irb4600-40.proto" (Webots R2025a), which follows the ABB dimension drawing
-%   of the IRB 4600-40/2.55 (495 / 175 / 1095 / 175 / 1270 mm).
+%   "Irb4600-40.proto" (Webots R2025a). The flange sits 185 mm from the wrist
+%   centre in that model; check the ABB drawing before using a real robot.
 %
 %   Standard (distal) Denavit-Hartenberg convention, Spong et al. (2020) Ch. 3:
 %       A_i = Rot_z(theta_i) * Trans_z(d_i) * Trans_x(a_i) * Rot_x(alpha_i)
@@ -53,7 +53,7 @@ P.gamma = atan2(d4, a3);       % angle of that distance relative to a3
 P.qmin = [-3.1415 -1.5708 -3.1415 -6.98132 -2.18166 -6.98132];
 P.qmax = [ 3.1415  2.61799 1.309   6.98132  2.0944   6.98132];
 
-% ---- axis speeds, ABB product specification IRB 4600-40/2.55 -------------
+% ---- axis speeds, ABB data sheet IRB 4600-40/2.55 ------------------------
 P.vmax_deg = [175 175 175 250 250 360];          % deg/s
 P.vmax     = deg2rad(P.vmax_deg);                 % rad/s
 P.amax     = deg2rad([300 300 300 500 500 700]);  % rad/s^2 (assumed, heavy payload)

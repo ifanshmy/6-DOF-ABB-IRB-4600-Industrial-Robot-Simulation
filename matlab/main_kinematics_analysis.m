@@ -214,6 +214,8 @@ xlabel('radial distance from axis 1 [m]'); ylabel('height above floor [m]');
 title('Wrist-centre workspace (blue) with pick (green) and place (red) wrist positions');
 exportgraphics(f5, fullfile(figdir, 'workspace_section.png'), 'Resolution', 150);
 
+plot_dh_frames(fullfile(figdir, 'dh_frames.png'));
+
 % top view of the station layout
 f6 = newfig([0 0 1000 900]); hold on; axis equal; grid on;
 rect = @(cx, cy, w, h, c) patch(cx + [-w w w -w]/2, cy + [-h -h h h]/2, c, 'FaceAlpha', 0.35, 'EdgeColor', c*0.6);
