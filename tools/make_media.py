@@ -134,7 +134,7 @@ def loop(src, dst, t0, t1, speed, width, fps=15, q=72):
 
 
 def web_copy(name, kbps):
-    """Two-pass copy below 10 MB, the limit for GitHub's built-in player."""
+    """Two-pass copy below 10 MB for the streaming links in the README."""
     src, log = os.path.join(OUT, name + '.mp4'), os.path.join(TMP, name)
     for n, dst in (('1', ['-f', 'null', os.devnull]), ('2', ['-movflags', '+faststart', os.path.join(OUT, name + '_web.mp4')])):
         ff('-i', src, '-c:v', 'libx264', '-preset', 'veryslow', '-b:v', '%dk' % kbps, '-pass', n, '-passlogfile', log,

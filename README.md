@@ -24,13 +24,13 @@ An EV battery pack is built from heavy modules. This project simulates one stati
 
 ## Video
 
-<p align="center"><a href="docs/media/multiview_web.mp4"><img src="docs/media/multiview.webp" alt="One complete cycle seen from six cameras" width="100%"></a></p>
+<p align="center"><a href="https://cdn.jsdelivr.net/gh/ifanshmy/6-DOF-ABB-IRB-4600-Industrial-Robot-Simulation@main/docs/media/multiview_web.mp4"><img src="docs/media/multiview.webp" alt="One complete cycle seen from six cameras" width="100%"></a></p>
 <p align="center"><em>One complete run from six cameras, 5x speed.</em></p>
 
-| Video | Watch on GitHub | Full quality |
+| Video | Watch in browser | Full quality |
 |---|---|---|
-| Edited film with captions, 59 s | [**Play**](docs/media/film_web.mp4) | [Download](docs/media/film.mp4?raw=true) |
-| Full run, six views side by side, 78 s | [**Play**](docs/media/multiview_web.mp4) | [Download](docs/media/multiview.mp4?raw=true) |
+| Edited film with captions, 59 s | [**Play**](https://cdn.jsdelivr.net/gh/ifanshmy/6-DOF-ABB-IRB-4600-Industrial-Robot-Simulation@main/docs/media/film_web.mp4) | [Download](docs/media/film.mp4?raw=true) |
+| Full run, six views side by side, 78 s | [**Play**](https://cdn.jsdelivr.net/gh/ifanshmy/6-DOF-ABB-IRB-4600-Industrial-Robot-Simulation@main/docs/media/multiview_web.mp4) | [Download](docs/media/multiview.mp4?raw=true) |
 
 <table>
   <tr>
